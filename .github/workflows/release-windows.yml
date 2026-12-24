@@ -1,11 +1,11 @@
-# Ndërtim automatik i instaluesit për Windows → ngarkohet te GitHub Assets.
+# Ndërtim automatik i VERSIONIT ELECTRON për Windows → GitHub Assets.
 #
 # Si përdoret:
 #   - publiko një tag (p.sh. v0.3.0) → ndërtohet vetë dhe ngarkohet te Assets
 #   - ose nisje manuale: gh workflow run "Release Windows installer"
 #
-# Pse CI: sandbox-i i zhvillimit bllokon uploads.github.com; runners-at e
-# GitHub-it ndërtojnë dhe ngarkojnë pa kufizime.
+# Ndërtimi kryhet në windows-latest (pa bllokime rrjeti): Electron + NSIS
+# dhe ngarkimi te uploads.github.com funksionojnë normalisht atje.
 name: Release Windows installer
 
 on:
@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   build-and-upload:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -30,18 +30,29 @@ jobs:
           node-version: 22
 
       - name: Ndërto UI-në (React + Vite)
+        shell: bash
         run: |
           npm --prefix client ci
           npm --prefix client run build
 
-      - name: Ndërto instaluesin (NSIS + Node.exe)
-        run: bash packaging/windows/build.sh
+      - name: Varazat e serverit
+        shell: bash
+        run: npm --prefix server ci
+
+      - name: Varazat e desktop-it (Electron + electron-builder)
+        shell: bash
+        run: npm --prefix desktop ci
+
+      - name: Ndërto instaluesin Electron (electron-builder --win)
+        shell: bash
+        run: npm --prefix desktop run dist
 
       - name: Ngarko te GitHub Assets
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION="$(node -p "require('./package.json').version")"
+          VERSION="$(node -p "require('./desktop/package.json').version")"
           FILE="desktop/release/LIKAsys-${VERSION}-Setup.exe"
           test -f "$FILE"
           TAG="${GITHUB_REF_NAME}"
@@ -54,6 +65,6 @@ jobs:
           else
             gh release create "$TAG" "$FILE" \
               --title "LIKAsys ${TAG}" \
-              --notes "Instaluesi automatik i ndërtuar nga GitHub Actions."
+              --notes "Instaluesi Electron i ndërtuar automatikisht nga GitHub Actions."
           fi
-          echo "U ngarkua te release ${TAG}"
+          echo "U ngarkua te release ${TAG}: $FILE"

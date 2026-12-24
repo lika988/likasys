@@ -185,6 +185,16 @@ export default async function systemRoutes(app) {
         } catch {
           /* instaluesi nuk u ngrit — përdoruesi mund të instalojë manualisht */
         }
+        // Mbyll programin e vjetër që instaluesi të mund të zëvendësojë skedarët
+        // dhe porta3000 të lirohet për versionin e ri (runAfterFinish e hap vetë).
+        setTimeout(() => {
+          if (process.env.ELECTRON_RUN_AS_NODE === '1') {
+            // Shell Electron: prindin (dritaren) + veten
+            try { process.kill(process.ppid, 'SIGTERM'); } catch { /* mbyllur */ }
+          }
+          // Në të dyja rastet (Edge-nsis ose Electron): ndalo këtë server të vjetër
+          try { process.exit(0); } catch { /* mbyllur */ }
+        }, 1400).unref?.();
       }, 600).unref?.();
       return reply;
     } catch (e) {
