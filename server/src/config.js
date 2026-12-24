@@ -8,7 +8,7 @@ const REPO_ROOT = path.resolve(SERVER_ROOT, '..');
 
 export const config = {
   name: 'LIKAsys',
-  version: '0.4.0',
+  version: '1.0.0',
 
   /** Adresa e dëgjimit — 0.0.0.0 lejon qasje nga LAN (telefonat). */
   host: process.env.LIKASYS_HOST || '0.0.0.0',

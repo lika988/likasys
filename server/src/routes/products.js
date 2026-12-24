@@ -232,6 +232,20 @@ export default async function productRoutes(app) {
       );
 
     const row = db.prepare(`${SELECT_LIST} WHERE p.id = ?`).get(info.lastInsertRowid);
+    // Logim automatik i blerjes te Shpenzimet (moduli07)
+    const purchaseTotal = (Number(data.purchasePrice) || 0) * (Number(data.stockQuantity) || 0);
+    if (purchaseTotal > 0) {
+      db.prepare(
+        `INSERT INTO expenses (type, amount, paid_by, payment_method, linked_module,
+           linked_record, notes, created_by)
+         VALUES ('inventory_purchase', ?, 'company', 'cash', 'inventory', ?, ?, ?)`
+      ).run(
+        purchaseTotal,
+        data.name,
+        `Blerje: ${data.name} × ${data.stockQuantity}`,
+        req.user?.username || ''
+      );
+    }
     app.log.info(`Produkt i ri: "${data.name}" (#${row.id})`);
     return reply.code(201).send({ product: publicProduct(row) });
   });

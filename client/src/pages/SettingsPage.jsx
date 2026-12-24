@@ -30,6 +30,10 @@ const MODULE_ITEMS = [
   { id: 'inventory', label: 'Inventari', icon: 'box' },
   { id: 'invoices', label: 'Faturat', icon: 'file' },
   { id: 'offers', label: 'Ofertat', icon: 'tag' },
+  { id: 'service', label: 'Shërbimi', icon: 'wrench' },
+  { id: 'staff', label: 'Stafi', icon: 'user' },
+  { id: 'expenses', label: 'Shpenzimet', icon: 'wallet' },
+  { id: 'calendar', label: 'Kalendari', icon: 'calendar' },
 ];
 
 const ROLE_LABELS = { admin: 'Administrator', manager: 'Menaxher', staff: 'Staf' };
@@ -487,8 +491,8 @@ export default function SettingsPage() {
             </label>
           ))}
           <p className="text-xs text-slate-400 pt-1">
-            Modulet e ardhshme (Faturat, Shërbimi, Stafi, Shpenzimet, Kalendari) do të
-            shfaqen këtu kur të ndërtohen.
+            Të gjitha modulet e specifikimit (01–09) janë ndërtuar — zgjidh cilët duan
+            të shfaqen këtu.
           </p>
         </div>
       </Section>

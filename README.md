@@ -31,10 +31,10 @@ LIKAsys-i instalohet si program në PC-në tuaj (Windows). Programi nis automati
 | 02 | Inventari | `InventoryManager` | ✅ Gati |
 | 03 | Ofertat | `OfferBuilder` | ✅ Gati |
 | 04 | Faturat · POS | `InvoiceWorkspace` | ✅ Gati |
-| 05 | Shërbim & Kthim | `ServiceReturnManager` | ⬜ Së shpejti |
-| 06 | Stafi | `StaffManager` | ⬜ Së shpejti |
-| 07 | Shpenzimet | `ExpenseTracker` | ⬜ Së shpejti |
-| 08 | Kalendari | `CalendarNotifier` | ⬜ Së shpejti |
+| 05 | Shërbim & Kthim | `ServiceReturnManager` | ✅ Gati |
+| 06 | Stafi | `StaffManager` | ✅ Gati |
+| 07 | Shpenzimet | `ExpenseTracker` | ✅ Gati |
+| 08 | Kalendari | `CalendarNotifier` | ✅ Gati |
 | 09 | Cilësimet | `SystemSettingsPanel` | ✅ Gati |
 
 ## Stack-i
@@ -129,5 +129,9 @@ vjetër mbyllvetë, instaluesi vendos skedarët e rinj dhe **hap vetë versionin
 - ✅ **Paketimi Windows (Electron) v0.2.3:** `LIKAsys-0.2.3-Setup.exe` nga CI → GitHub Assets — shih "Ndërtimi i .exe për Windows"
 - ✅ **Moduli 09 — Cilësimet:** profili i biznesit, parazgjedhjet, togglet e moduleve (sidebar), përdoruesit & rolet, eksporti JSON, historiku i auditimit
 - ✅ **Moduli 04 — Faturat · POS:** kërkim produktesh me tastierë, karrocë live, pagesa (cash/kartë/mobil), kmbim automatik, draft/ë/shlyerje, zbritje stoki në pagim, print A4 me të dhënat e biznesit
-- ⬜ **Modulet 05–08:** ndërtim një nga një (shih specifikimin)
+- ✅ **Moduli 05 — Shërbim & Kthim:** raportet e reparimit me status flow + zbritje pjesësh, kthimet me aprovim dhe rikthim automatik stoki
+- ✅ **Moduli 06 — Stafi:** profile, statistika, pagesa (punë/ditë/mujor) me logim automatik te shpenzimet, kartë e printueshme
+- ✅ **Moduli 07 — Shpenzimet:** regjistrim me lloje/time, përmbledhje mujore me grafik, logim automatik nga Inventari + Stafi
+- ✅ **Moduli 08 — Kalendari:** shfaqje mujore me ngjyra sipas moduleve, ngjarje + përsëritje, **panel njoftimesh** te Kryefaqja
+- 🎉 **Të gjitha modulet 01–09 të specifikimit janë ndërtuar (v1.0.0)**
 - ✅ **Përditësim me një klik:** kontroll automatik në GitHub çdo hapje → banner → instalim silent + rihapje vetë

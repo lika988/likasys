@@ -152,6 +152,120 @@ CREATE TABLE IF NOT EXISTS invoices (
 CREATE INDEX IF NOT EXISTS idx_invoices_client ON invoices (client_id);
 CREATE INDEX IF NOT EXISTS idx_invoices_status ON invoices (status);
 
+-- Shërbim & Kthim (moduli05)
+CREATE TABLE IF NOT EXISTS service_tickets (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  ticket_number  TEXT    NOT NULL UNIQUE,
+  client_id      INTEGER REFERENCES clients(id),
+  product_id     INTEGER REFERENCES products(id),
+  device         TEXT    NOT NULL DEFAULT '',
+  model          TEXT    NOT NULL DEFAULT '',
+  serial_number  TEXT    NOT NULL DEFAULT '',
+  problem        TEXT    NOT NULL DEFAULT '',
+  diagnostics    TEXT    NOT NULL DEFAULT '',
+  technician     TEXT    NOT NULL DEFAULT '',
+  status         TEXT    NOT NULL DEFAULT 'received'
+                   CHECK (status IN ('received','diagnosed','in_progress','repaired','delivered')),
+  cost           REAL    NOT NULL DEFAULT 0 CHECK (cost >= 0),
+  warranty       INTEGER NOT NULL DEFAULT 0,
+  parts_used     TEXT    NOT NULL DEFAULT '[]',
+  parts_deducted INTEGER NOT NULL DEFAULT 0,
+  notes          TEXT    NOT NULL DEFAULT '',
+  created_by     TEXT    NOT NULL DEFAULT '',
+  created_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+  delivered_at   TEXT
+);
+
+CREATE TABLE IF NOT EXISTS returns (
+  id                INTEGER PRIMARY KEY AUTOINCREMENT,
+  return_number     TEXT    NOT NULL UNIQUE,
+  client_id         INTEGER REFERENCES clients(id),
+  invoice_number    TEXT    NOT NULL DEFAULT '',
+  product_id        INTEGER REFERENCES products(id),
+  reason            TEXT    NOT NULL DEFAULT 'other'
+                      CHECK (reason IN ('defective','wrong','warranty','other')),
+  condition_state   TEXT    NOT NULL DEFAULT 'used'
+                      CHECK (condition_state IN ('new','used','damaged')),
+  restock           INTEGER NOT NULL DEFAULT 1,
+  restock_location  TEXT    NOT NULL DEFAULT 'main'
+                      CHECK (restock_location IN ('main','repair','scrap','other')),
+  status            TEXT    NOT NULL DEFAULT 'pending'
+                      CHECK (status IN ('pending','approved','rejected','completed')),
+  note              TEXT    NOT NULL DEFAULT '',
+  created_by        TEXT    NOT NULL DEFAULT '',
+  created_at        TEXT    NOT NULL DEFAULT (datetime('now')),
+  processed_at      TEXT
+);
+
+-- Stafi (moduli06)
+CREATE TABLE IF NOT EXISTS staff (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  full_name  TEXT    NOT NULL,
+  phone      TEXT    NOT NULL DEFAULT '',
+  location   TEXT    NOT NULL DEFAULT '',
+  role       TEXT    NOT NULL DEFAULT 'technician'
+               CHECK (role IN ('technician','installer','driver','supervisor','other')),
+  status     TEXT    NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  note       TEXT    NOT NULL DEFAULT '',
+  created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS staff_payments (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  staff_id   INTEGER NOT NULL REFERENCES staff(id),
+  type       TEXT    NOT NULL DEFAULT 'per_job'
+               CHECK (type IN ('per_job','per_day','monthly')),
+  amount     REAL    NOT NULL DEFAULT 0 CHECK (amount >= 0),
+  pay_date   TEXT    NOT NULL DEFAULT (date('now')),
+  status     TEXT    NOT NULL DEFAULT 'paid' CHECK (status IN ('paid','unpaid','pending')),
+  job_ref    TEXT    NOT NULL DEFAULT '',
+  notes      TEXT    NOT NULL DEFAULT '',
+  created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Shpenzimet (moduli07)
+CREATE TABLE IF NOT EXISTS expenses (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  type            TEXT    NOT NULL DEFAULT 'other',
+  amount          REAL    NOT NULL DEFAULT 0 CHECK (amount >= 0),
+  paid_by         TEXT    NOT NULL DEFAULT 'company'
+                    CHECK (paid_by IN ('company','staff','client')),
+  payment_method  TEXT    NOT NULL DEFAULT 'cash'
+                    CHECK (payment_method IN ('cash','card','bank','mobile','other')),
+  linked_module   TEXT    NOT NULL DEFAULT '',
+  linked_record   TEXT    NOT NULL DEFAULT '',
+  expense_date    TEXT    NOT NULL DEFAULT (date('now')),
+  recurring       INTEGER NOT NULL DEFAULT 0,
+  notes           TEXT    NOT NULL DEFAULT '',
+  created_by      TEXT    NOT NULL DEFAULT '',
+  created_at      TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses (expense_date);
+
+-- Kalendari (moduli08)
+CREATE TABLE IF NOT EXISTS events (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  title          TEXT    NOT NULL,
+  module         TEXT    NOT NULL DEFAULT 'manual'
+                   CHECK (module IN ('invoice','job','staff','service','expense','return','manual')),
+  linked_record  TEXT    NOT NULL DEFAULT '',
+  client_id      INTEGER REFERENCES clients(id),
+  staff_name     TEXT    NOT NULL DEFAULT '',
+  location       TEXT    NOT NULL DEFAULT '',
+  start_at       TEXT    NOT NULL,
+  end_at         TEXT    NOT NULL DEFAULT '',
+  status         TEXT    NOT NULL DEFAULT 'scheduled'
+                   CHECK (status IN ('scheduled','completed','cancelled')),
+  repeat_rule    TEXT    NOT NULL DEFAULT 'none'
+                   CHECK (repeat_rule IN ('none','daily','weekly','monthly')),
+  notes          TEXT    NOT NULL DEFAULT '',
+  created_by     TEXT    NOT NULL DEFAULT '',
+  created_at     TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_events_start ON events (start_at);
+
 -- Historiku i ndryshimeve të cilësimeve (audit trail — moduli 09)
 CREATE TABLE IF NOT EXISTS settings_audit (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,

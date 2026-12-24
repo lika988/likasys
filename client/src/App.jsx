@@ -21,6 +21,13 @@ import ProductsPage from './pages/inventory/ProductsPage.jsx';
 import ProductFormPage from './pages/inventory/ProductFormPage.jsx';
 import ProductProfilePage from './pages/inventory/ProductProfilePage.jsx';
 import CategoriesPage from './pages/inventory/CategoriesPage.jsx';
+import ServicePage from './pages/service/ServicePage.jsx';
+import ServiceProfilePage from './pages/service/ServiceProfilePage.jsx';
+import ReturnsPage from './pages/returns/ReturnsPage.jsx';
+import StaffPage from './pages/staff/StaffPage.jsx';
+import StaffProfilePage from './pages/staff/StaffProfilePage.jsx';
+import ExpensesPage from './pages/expenses/ExpensesPage.jsx';
+import CalendarPage from './pages/calendar/CalendarPage.jsx';
 
 function Splash() {
   return (
@@ -67,6 +74,13 @@ export default function App() {
         <Route path="/invoices" element={<InvoicesPage />} />
         <Route path="/invoices/new" element={<InvoiceWorkspacePage />} />
         <Route path="/invoices/:id" element={<InvoiceProfilePage />} />
+        <Route path="/service" element={<ServicePage />} />
+        <Route path="/service/:id" element={<ServiceProfilePage />} />
+        <Route path="/returns" element={<ReturnsPage />} />
+        <Route path="/staff" element={<StaffPage />} />
+        <Route path="/staff/:id" element={<StaffProfilePage />} />
+        <Route path="/expenses" element={<ExpensesPage />} />
+        <Route path="/calendar" element={<CalendarPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

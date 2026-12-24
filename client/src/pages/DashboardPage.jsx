@@ -12,6 +12,7 @@ export default function DashboardPage() {
   const [net, setNet] = useState(null);
   const [clientCount, setClientCount] = useState(0);
   const [productCount, setProductCount] = useState(0);
+  const [notifications, setNotifications] = useState([]);
 
   useEffect(() => {
     api('/api/system/network')
@@ -22,6 +23,9 @@ export default function DashboardPage() {
       .catch(() => {});
     api('/api/products?per_page=1')
       .then((d) => setProductCount(d.total))
+      .catch(() => {});
+    api('/api/notifications')
+      .then((d) => setNotifications(d.items || []))
       .catch(() => {});
   }, []);
 
@@ -35,6 +39,7 @@ export default function DashboardPage() {
   const actions = [
     { to: '/clients/new', emoji: '👤', label: 'Klient i ri' },
     { to: '/inventory/products/new', emoji: '📦', label: 'Produkt i ri' },
+    { to: '/invoices/new', emoji: '🧾', label: 'Faturë e re' },
     { to: '/offers/new', emoji: '📝', label: 'Ofertë e re' },
   ];
 
@@ -48,7 +53,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Veprimet kryesore — të mëdha dhe të qarta */}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {actions.map((a) => (
           <Link
             key={a.to}
@@ -78,6 +83,31 @@ export default function DashboardPage() {
           <div className="mt-1 text-3xl font-bold text-slate-900">{productCount}</div>
         </Link>
       </div>
+
+      {/* Njoftimet e mençura (moduli08) */}
+      {notifications.length > 0 && (
+        <div className="rounded-2xl bg-white border border-slate-200 p-5">
+          <div className="flex items-center justify-between mb-3">
+            <div className="font-semibold text-slate-900">🔔 Njoftimet</div>
+            <Link to="/calendar" className="text-xs text-indigo-600 font-medium hover:underline">
+              Shiko kalendarin →
+            </Link>
+          </div>
+          <ul className="space-y-1.5">
+            {notifications.slice(0, 5).map((n, i) => (
+              <li key={i}>
+                <Link
+                  to={n.link}
+                  className="flex items-start gap-2.5 text-sm text-slate-600 hover:text-indigo-700 rounded-lg px-2 py-1.5 hover:bg-slate-50 transition"
+                >
+                  <span>{n.icon}</span>
+                  <span className="flex-1">{n.text}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* Telefoni */}
       {net && (net.lan || net.tailscale) && (
