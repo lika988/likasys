@@ -6,8 +6,9 @@ import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-const REPO = 'lika988/likasys';
-const GITHUB_API = 'https://api.github.com';
+// Të dyja mund të mbishkruhen për testim (p.sh. server lokal mock)
+const REPO = process.env.LIKASYS_GITHUB_REPO || 'lika988/likasys';
+const GITHUB_API = process.env.LIKASYS_GITHUB_API || 'https://api.github.com';
 
 /** Rezultati i fundit i kontrollit ( në memorje ). */
 let updateState = null;
@@ -30,16 +31,62 @@ function isNewer(a, b) {
   return false;
 }
 
+/**
+ * Release-i më i ri — me3 shtresa:
+ * 1) /releases/latest (rruga kryesore)
+ * 2) /releases?per_page=5 (fallback kur "latest" kthehet404/5xx)
+ * 3) gabim i detajuar: statusi + mesazhi i GitHub + kufizim kërkesash
+ */
 async function fetchLatestRelease() {
-  const res = await fetch(`${GITHUB_API}/repos/${REPO}/releases/latest`, {
-    headers: {
-      'User-Agent': 'LIKAsys-Updater',
-      Accept: 'application/vnd.github+json',
-    },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!res.ok) throw new Error(`GitHub API: ${res.status}`);
-  return res.json();
+  const headers = {
+    'User-Agent': 'LIKAsys-Updater',
+    Accept: 'application/vnd.github+json',
+  };
+  let lastStatus = 0;
+  let lastDetail = '';
+  let lastHeaders = null;
+
+  const attempt = async (url) => {
+    const res = await fetch(url, { headers, signal: AbortSignal.timeout(8000) });
+    lastHeaders = res.headers;
+    if (res.ok) return res.json();
+    lastStatus = res.status;
+    try {
+      const body = await res.text();
+      try {
+        lastDetail = JSON.parse(body).message || body.slice(0, 160);
+      } catch {
+        lastDetail = body.slice(0, 160);
+      }
+    } catch {
+      lastDetail = '';
+    }
+    return null;
+  };
+
+  // 1) Rruga kryesore
+  let data = await attempt(`${GITHUB_API}/repos/${REPO}/releases/latest`);
+
+  // 2) Fallback: lista e release-eve (i njëjti informacion, rrugë tjetër)
+  if (!data && (lastStatus === 404 || lastStatus >= 500)) {
+    const list = await attempt(`${GITHUB_API}/repos/${REPO}/releases?per_page=5`);
+    if (Array.isArray(list)) {
+      data = list.find((r) => r && !r.draft && !r.prerelease) || null;
+    }
+  }
+
+  if (data) return data;
+
+  // 3) Gabim i qartë për përdoruesin
+  const rateLeft = lastHeaders?.get?.('x-ratelimit-remaining');
+  throw new Error(
+    `GitHub API: ${lastStatus}` +
+      (lastDetail ? ` — ${lastDetail}` : '') +
+      (lastStatus === 403 && rateLeft === '0'
+        ? ' · kufizim kërkesash — provo pas disa minutash'
+        : '') +
+      ` (nga ${GITHUB_API})`
+  );
 }
 
 /**
