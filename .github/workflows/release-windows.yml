@@ -1,0 +1,59 @@
+# Ndërtim automatik i instaluesit për Windows → ngarkohet te GitHub Assets.
+#
+# Si përdoret:
+#   - publiko një tag (p.sh. v0.3.0) → ndërtohet vetë dhe ngarkohet te Assets
+#   - ose nisje manuale: gh workflow run "Release Windows installer"
+#
+# Pse CI: sandbox-i i zhvillimit bllokon uploads.github.com; runners-at e
+# GitHub-it ndërtojnë dhe ngarkojnë pa kufizime.
+name: Release Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Ndërto UI-në (React + Vite)
+        run: |
+          npm --prefix client ci
+          npm --prefix client run build
+
+      - name: Ndërto instaluesin (NSIS + Node.exe)
+        run: bash packaging/windows/build.sh
+
+      - name: Ngarko te GitHub Assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          FILE="desktop/release/LIKAsys-${VERSION}-Setup.exe"
+          test -f "$FILE"
+          TAG="${GITHUB_REF_NAME}"
+          case "$TAG" in
+            v*) ;;
+            *) TAG="v${VERSION}" ;;
+          esac
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$FILE" --clobber
+          else
+            gh release create "$TAG" "$FILE" \
+              --title "LIKAsys ${TAG}" \
+              --notes "Instaluesi automatik i ndërtuar nga GitHub Actions."
+          fi
+          echo "U ngarkua te release ${TAG}"
