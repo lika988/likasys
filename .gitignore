@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+release/
+out/
+
+# Environment & logs
+.env
+.env.local
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# LIKAsys runtime data (databazë & sekrete)
+server/data/*.db
+server/data/*.db-wal
+server/data/*.db-shm
+server/data/jwt-secret
+
+# Editor
+.vscode/
+.idea/

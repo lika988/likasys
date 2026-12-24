@@ -1,0 +1,21 @@
+{
+  "name": "likasys-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LIKAsys API server — Fastify + SQLite + JWT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.4.0",
+    "@fastify/static": "^11.0.0",
+    "better-sqlite3": "^13.2.0",
+    "fastify": "^5.12.0",
+    "jsonwebtoken": "^9.0.0"
+  }
+}

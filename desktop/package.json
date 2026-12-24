@@ -1,0 +1,13 @@
+{
+  "name": "likasys-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LIKAsys desktop shell (Electron) — nis serverin e brendshëm dhe hap UI-në",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^45.8.0"
+  }
+}

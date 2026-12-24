@@ -1,0 +1,17 @@
+{
+  "name": "likasys",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LIKAsys — sistem menaxhimi biznesi me server të integruar në PC dhe qasje nga telefoni (LAN + Tailscale)",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install && npm --prefix desktop install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server start",
+    "desktop": "npm --prefix desktop start"
+  }
+}
