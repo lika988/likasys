@@ -60,14 +60,25 @@ export default function AppLayout() {
   const { user, logout } = useAuth();
   const location = useLocation();
   const [online, setOnline] = useState(false);
+  const [serverVersion, setServerVersion] = useState(null);
   const [title, setTitle] = useState('Kryefaqja');
+
+  // Përditësimi nga GitHub: versioni i ri shfaqet si banner me "një klik"
+  const [update, setUpdate] = useState(null);
+  const [updatePhase, setUpdatePhase] = useState('idle'); // idle | installing | error
+  const [updateError, setUpdateError] = useState(null);
+  const [updateDismissed, setUpdateDismissed] = useState(false);
 
   // Statusi i serverit — poll çdo 20 sekonda
   useEffect(() => {
     let alive = true;
     const ping = () =>
       api('/api/system/health')
-        .then(() => alive && setOnline(true))
+        .then((d) => {
+          if (!alive) return;
+          setOnline(true);
+          setServerVersion(d.version);
+        })
         .catch(() => alive && setOnline(false));
     ping();
     const id = setInterval(ping, 20000);
@@ -76,6 +87,33 @@ export default function AppLayout() {
       clearInterval(id);
     };
   }, []);
+
+  // Kontrollo përditësimin në hapje + çdo 6 orë
+  useEffect(() => {
+    let alive = true;
+    const check = () =>
+      api('/api/system/update/check')
+        .then((d) => alive && d.updateAvailable && setUpdate(d))
+        .catch(() => {});
+    check();
+    const id = setInterval(check, 6 * 60 * 60 * 1000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, []);
+
+  const installUpdate = async () => {
+    setUpdatePhase('installing');
+    setUpdateError(null);
+    try {
+      await api('/api/system/update/install', { method: 'POST' });
+      // Instaluesi niset pas ~0.6s dhe ndalon serverin — dritara e re hapet vetë.
+    } catch (e) {
+      setUpdatePhase('error');
+      setUpdateError(e.message);
+    }
+  };
 
   useEffect(() => {
     setTitle(titleFor(location.pathname));
@@ -91,7 +129,9 @@ export default function AppLayout() {
           <img src="/logo.png" alt="" className="w-9 h-9 rounded-xl" />
           <div className="min-w-0">
             <div className="font-bold text-white leading-tight">LIKAsys</div>
-            <div className="text-[11px] text-slate-500">v0.2.0 · server lokal</div>
+            <div className="text-[11px] text-slate-500">
+              v{serverVersion || '…'} · server lokal
+            </div>
           </div>
         </div>
 
@@ -174,6 +214,41 @@ export default function AppLayout() {
             </button>
           </div>
         </header>
+
+        {/* Banner i përditësimit — një klik instalon versionin e ri */}
+        {update && !updateDismissed && (
+          <div className="bg-amber-50 border-b border-amber-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span className="text-amber-800">
+              🔄 Përditësim i ri disponueshëm:{' '}
+              <b>v{update.latest}</b>
+              {serverVersion && (
+                <span className="text-amber-600"> (ti ke v{serverVersion})</span>
+              )}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={installUpdate}
+                disabled={updatePhase === 'installing'}
+                className="inline-flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-medium px-3 py-1.5 rounded-lg transition"
+              >
+                {updatePhase === 'installing'
+                  ? '⏳ Duke u instaluar… programi do të hapet vetë'
+                  : '⬇️ Instalo me një klik'}
+              </button>
+              {updatePhase === 'error' && (
+                <span className="text-red-600 text-xs">{updateError}</span>
+              )}
+              {updatePhase !== 'installing' && (
+                <button
+                  onClick={() => setUpdateDismissed(true)}
+                  className="text-amber-700 hover:text-amber-900 px-2 py-1.5"
+                >
+                  Më vonë
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-6 pb-24 lg:pb-8">
           <Outlet />

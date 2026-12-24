@@ -1,4 +1,4 @@
-# Ndërtim për Windows (v0.2.0)
+# Ndërtim për Windows (v0.2.1)
 
 Pakoja gjeneron **`LIKAsys-<version>-Setup.exe`** — instalues per-user (pa admin)
 qe vendos programin te `%LOCALAPPDATA%\LIKAsys`.
@@ -28,11 +28,19 @@ npm --prefix client run build
 
 # 2) Instaluesi
 bash packaging/windows/build.sh
-# -> desktop/release/LIKAsys-0.2.0-Setup.exe
+# -> desktop/release/LIKAsys-0.2.1-Setup.exe
 ```
 
 Perdorime te nevojshme ne internet vetem per shkarkimin e `node.exe` nga
 `files.pythonhosted.org` (heren e pare; ruhet ne `packaging/windows/.cache/`).
+
+## Përditësimi me një klik (në-program)
+
+Serveri kontrollohet te GitHub Releases në çdo hapje të aplikacionit (dhe çdo 6h).
+Kur del version i ri: banner amber → `POST /api/system/update/install` → shkarkon
+instaluesin (api.github.com, verifikim MZ) → e ekzekuton me `/S` (silent).
+Instaluesi ndalon serverin e vjetër (stop-server.ps1), vendos skedarët e rinj dhe
+hap vetë LIKAsys.exe të ri (`.onInstSuccess`).
 
 ## Struktura
 
@@ -47,7 +55,7 @@ Perdorime te nevojshme ne internet vetem per shkarkimin e `node.exe` nga
 
 ## Në makine Windows
 
-1. Instalo `LIKAsys-0.2.0-Setup.exe` (nese SmartScreen paralajmeron: More info -> Run anyway — eshte i pasiguruar per mungese certificate).
+1. Instalo `LIKAsys-0.2.1-Setup.exe` (nese SmartScreen paralajmeron: More info -> Run anyway — eshte i pasiguruar per mungese certificate).
 2. Kliko ikonen **LIKAsys** ne desktop.
 3. here e pare: krijo llogarine administratore (setup JWT).
 4. Per telefonat: lejo firewall-in per node.exe kur pyet Windows-i.
