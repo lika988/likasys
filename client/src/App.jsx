@@ -11,6 +11,9 @@ import ClientsPage from './pages/clients/ClientsPage.jsx';
 import ClientFormPage from './pages/clients/ClientFormPage.jsx';
 import ClientProfilePage from './pages/clients/ClientProfilePage.jsx';
 import InventoryPage from './pages/inventory/InventoryPage.jsx';
+import OffersPage from './pages/offers/OffersPage.jsx';
+import OfferFormPage from './pages/offers/OfferFormPage.jsx';
+import OfferProfilePage from './pages/offers/OfferProfilePage.jsx';
 import ProductsPage from './pages/inventory/ProductsPage.jsx';
 import ProductFormPage from './pages/inventory/ProductFormPage.jsx';
 import ProductProfilePage from './pages/inventory/ProductProfilePage.jsx';
@@ -54,6 +57,10 @@ export default function App() {
         <Route path="/inventory/products/:id" element={<ProductProfilePage />} />
         <Route path="/inventory/products/:id/edit" element={<ProductFormPage />} />
         <Route path="/inventory/categories" element={<CategoriesPage />} />
+        <Route path="/offers" element={<OffersPage />} />
+        <Route path="/offers/new" element={<OfferFormPage />} />
+        <Route path="/offers/:id" element={<OfferProfilePage />} />
+        <Route path="/offers/:id/edit" element={<OfferFormPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

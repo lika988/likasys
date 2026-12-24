@@ -29,7 +29,7 @@ LIKAsys-i instalohet si program në PC-në tuaj (Windows). Programi nis automati
 |---|--------|-----------|---------|
 | 01 | Klientët | `ClientAddForm` | ✅ Gati |
 | 02 | Inventari | `InventoryManager` | ✅ Gati |
-| 03 | Ofertat | `OfferBuilder` | ⬜ Së shpejti |
+| 03 | Ofertat | `OfferBuilder` | ✅ Gati |
 | 04 | Faturat · POS | `InvoiceWorkspace` | ⬜ Së shpejti |
 | 05 | Shërbim & Kthim | `ServiceReturnManager` | ⬜ Së shpejti |
 | 06 | Stafi | `StaffManager` | ⬜ Së shpejti |
@@ -103,5 +103,6 @@ Hera e parë: hap `http://127.0.0.1:3000` → formulari i setup-it → krijo **a
 - ✅ **Faza 1–5:** Server, Auth, UI Shell, Electron, zbulim Tailscale
 - ✅ **Moduli 01 — Klientët:** CRUD i plotë, parapamje, print, kërkim/filtra
 - ✅ **Moduli 02 — Inventari:** Produkte + Kategori me lidhje të plotë, stats, print, fshirje e mbrojtur
-- ⬜ **Modulet 03–09:** ndërtim një nga një (shih specifikimin)
+- ✅ **Moduli 03 — Ofertat:** OfferBuilder me zbritje/taksa, modelet, bashkëngjitje, print A4, status flow
+- ⬜ **Modulet 04–09:** ndërtim një nga një (shih specifikimin)
 - 🔄 **Në plan:** paketimi `.exe` për Windows (electron-builder) + **auto-update nga GitHub Releases** brenda programit
