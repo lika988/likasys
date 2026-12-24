@@ -30,7 +30,7 @@ LIKAsys-i instalohet si program në PC-në tuaj (Windows). Programi nis automati
 | 01 | Klientët | `ClientAddForm` | ✅ Gati |
 | 02 | Inventari | `InventoryManager` | ✅ Gati |
 | 03 | Ofertat | `OfferBuilder` | ✅ Gati |
-| 04 | Faturat · POS | `InvoiceWorkspace` | ⬜ Së shpejti |
+| 04 | Faturat · POS | `InvoiceWorkspace` | ✅ Gati |
 | 05 | Shërbim & Kthim | `ServiceReturnManager` | ⬜ Së shpejti |
 | 06 | Stafi | `StaffManager` | ⬜ Së shpejti |
 | 07 | Shpenzimet | `ExpenseTracker` | ⬜ Së shpejti |
@@ -128,5 +128,6 @@ vjetër mbyllvetë, instaluesi vendos skedarët e rinj dhe **hap vetë versionin
 - ✅ **Moduli 03 — Ofertat:** OfferBuilder me zbritje/taksa, modelet, bashkëngjitje, print A4, status flow
 - ✅ **Paketimi Windows (Electron) v0.2.3:** `LIKAsys-0.2.3-Setup.exe` nga CI → GitHub Assets — shih "Ndërtimi i .exe për Windows"
 - ✅ **Moduli 09 — Cilësimet:** profili i biznesit, parazgjedhjet, togglet e moduleve (sidebar), përdoruesit & rolet, eksporti JSON, historiku i auditimit
-- ⬜ **Modulet 04–08:** ndërtim një nga një (shih specifikimin)
+- ✅ **Moduli 04 — Faturat · POS:** kërkim produktesh me tastierë, karrocë live, pagesa (cash/kartë/mobil), kmbim automatik, draft/ë/shlyerje, zbritje stoki në pagim, print A4 me të dhënat e biznesit
+- ⬜ **Modulet 05–08:** ndërtim një nga një (shih specifikimin)
 - ✅ **Përditësim me një klik:** kontroll automatik në GitHub çdo hapje → banner → instalim silent + rihapje vetë

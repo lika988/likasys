@@ -126,6 +126,32 @@ CREATE TABLE IF NOT EXISTS settings (
   value TEXT NOT NULL
 );
 
+-- Faturat (moduli04 — POS)
+CREATE TABLE IF NOT EXISTS invoices (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  invoice_number TEXT    NOT NULL UNIQUE,
+  client_id      INTEGER REFERENCES clients(id),
+  items          TEXT    NOT NULL DEFAULT '[]',
+  subtotal       REAL    NOT NULL DEFAULT 0 CHECK (subtotal >= 0),
+  discount       REAL    NOT NULL DEFAULT 0 CHECK (discount >= 0),
+  tax_rate       REAL    NOT NULL DEFAULT 0 CHECK (tax_rate >= 0),
+  tax_amount     REAL    NOT NULL DEFAULT 0 CHECK (tax_amount >= 0),
+  total          REAL    NOT NULL DEFAULT 0 CHECK (total >= 0),
+  payment_method TEXT    NOT NULL DEFAULT 'cash'
+                   CHECK (payment_method IN ('cash','card','mobile','split')),
+  amount_paid    REAL    NOT NULL DEFAULT 0 CHECK (amount_paid >= 0),
+  change_due     REAL    NOT NULL DEFAULT 0 CHECK (change_due >= 0),
+  status         TEXT    NOT NULL DEFAULT 'draft'
+                   CHECK (status IN ('draft','issued','paid')),
+  notes          TEXT    NOT NULL DEFAULT '',
+  created_by     TEXT    NOT NULL DEFAULT '',
+  created_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+  paid_at        TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_invoices_client ON invoices (client_id);
+CREATE INDEX IF NOT EXISTS idx_invoices_status ON invoices (status);
+
 -- Historiku i ndryshimeve të cilësimeve (audit trail — moduli 09)
 CREATE TABLE IF NOT EXISTS settings_audit (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,

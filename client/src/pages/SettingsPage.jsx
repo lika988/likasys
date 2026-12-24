@@ -28,6 +28,7 @@ const PAYMENT_TERMS = ['Para pagesës', 'Në dorëzim', 'Net 7', 'Net 14', 'Net 
 const MODULE_ITEMS = [
   { id: 'clients', label: 'Klientët', icon: 'users' },
   { id: 'inventory', label: 'Inventari', icon: 'box' },
+  { id: 'invoices', label: 'Faturat', icon: 'file' },
   { id: 'offers', label: 'Ofertat', icon: 'tag' },
 ];
 
