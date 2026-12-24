@@ -63,11 +63,19 @@ jobs:
             v*) ;;
             *) TAG="v${VERSION}" ;;
           esac
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$FILE" --clobber
-          else
-            gh release create "$TAG" "$FILE" \
-              --title "LIKAsys ${TAG}" \
-              --notes "Instaluesi Electron i ndërtuar automatikisht nga GitHub Actions."
-          fi
+          # Retry: kur release-i krijohet nga tag-u DHE nga dispatch njëkohësisht,
+          # dy run-et garojnë për upload — i humburi provon sërish pas fituesit.
+          ok=0
+          for i in 1 2 3 4; do
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              if gh release upload "$TAG" "$FILE" --clobber; then ok=1; break; fi
+            else
+              if gh release create "$TAG" "$FILE" \
+                --title "LIKAsys ${TAG}" \
+                --notes "Instaluesi Electron i ndërtuar automatikisht nga GitHub Actions."; then ok=1; break; fi
+            fi
+            echo "Provë $i për upload dështoi — pres10 sekonda…"
+            sleep 10
+          done
+          test "$ok" = 1
           echo "U ngarkua te release ${TAG}: $FILE"
