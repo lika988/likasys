@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../auth.jsx';
-import { MODULES } from '../modules.js';
-import ModuleCard from '../components/ModuleCard.jsx';
-import Icon from '../components/Icon.jsx';
 import { api } from '../api.js';
 
+/**
+ * Kryefaqja — e thjeshtë me qëllim:
+ * butona të mëdhenj për veprimet kryesore + numrat bazë + adresa e telefonit.
+ */
 export default function DashboardPage() {
   const { user } = useAuth();
   const [net, setNet] = useState(null);
@@ -31,11 +32,10 @@ export default function DashboardPage() {
     year: 'numeric',
   });
 
-  const kpis = [
-    { label: 'Klientë', value: String(clientCount), icon: 'users' },
-    { label: 'Produkte', value: String(productCount), icon: 'box' },
-    { label: 'Fatura', value: '0', icon: 'file' },
-    { label: 'Shpenzime', value: '0', icon: 'wallet' },
+  const actions = [
+    { to: '/clients/new', emoji: '👤', label: 'Klient i ri' },
+    { to: '/inventory/products/new', emoji: '📦', label: 'Produkt i ri' },
+    { to: '/offers/new', emoji: '📝', label: 'Ofertë e re' },
   ];
 
   return (
@@ -47,61 +47,60 @@ export default function DashboardPage() {
         <p className="text-slate-500 mt-1 capitalize">{dateStr}</p>
       </div>
 
-      {/* KPI */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {kpis.map((k) => (
-          <div key={k.label} className="rounded-xl bg-white border border-slate-200 p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-slate-500">{k.label}</span>
-              <span className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 grid place-items-center">
-                <Icon name={k.icon} className="h-4 w-4" />
-              </span>
-            </div>
-            <div className="mt-2 text-3xl font-bold text-slate-900">{k.value}</div>
-            <div className="text-xs text-slate-400 mt-1">pas ndërtimit të moduleve</div>
-          </div>
+      {/* Veprimet kryesore — të mëdha dhe të qarta */}
+      <div className="grid gap-3 sm:grid-cols-3">
+        {actions.map((a) => (
+          <Link
+            key={a.to}
+            to={a.to}
+            className="flex items-center justify-center gap-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-lg font-semibold px-6 py-5 shadow-sm transition"
+          >
+            <span className="text-2xl">{a.emoji}</span>
+            {a.label}
+          </Link>
         ))}
       </div>
 
-      {/* Banner rrjeti */}
-      {net && (
-        <div className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white p-5 flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
+      {/* Numrat bazë */}
+      <div className="grid grid-cols-2 gap-4 max-w-md">
+        <Link
+          to="/clients"
+          className="rounded-2xl bg-white border border-slate-200 p-5 hover:border-indigo-300 transition"
+        >
+          <div className="text-sm text-slate-500">Klientë</div>
+          <div className="mt-1 text-3xl font-bold text-slate-900">{clientCount}</div>
+        </Link>
+        <Link
+          to="/inventory"
+          className="rounded-2xl bg-white border border-slate-200 p-5 hover:border-indigo-300 transition"
+        >
+          <div className="text-sm text-slate-500">Produkte</div>
+          <div className="mt-1 text-3xl font-bold text-slate-900">{productCount}</div>
+        </Link>
+      </div>
+
+      {/* Telefoni */}
+      {net && (net.lan || net.tailscale) && (
+        <div className="rounded-2xl bg-white border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
           <div className="min-w-0">
-            <div className="font-semibold">Serveri është online ✅</div>
-            <div className="text-indigo-100 text-sm mt-1 break-all">
-              Hyr nga telefoni në të njëjtën Wi-Fi:{' '}
-              <span className="font-mono">{net.lan?.url || '—'}</span>
+            <div className="font-semibold text-slate-900">📱 Hyr nga telefoni</div>
+            <div className="text-slate-500 text-sm mt-1 break-all">
+              Në të njëjtën Wi-Fi: <span className="font-mono text-slate-700">{net.lan?.url || '—'}</span>
               {net.tailscale && (
-                <>
-                  {' · '}Tailscale: <span className="font-mono">{net.tailscale.url}</span>
-                </>
+                <div className="mt-0.5">
+                  Nga kudo (Tailscale): <span className="font-mono text-slate-700">{net.tailscale.url}</span>
+                </div>
               )}
             </div>
           </div>
           <Link
             to="/network"
-            className="shrink-0 bg-white/15 hover:bg-white/25 transition px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 justify-center"
+            className="shrink-0 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-4 py-2.5 rounded-xl text-sm flex items-center gap-2 justify-center transition"
           >
-            <Icon name="qr" className="h-4 w-4" /> Shfaq QR & adresat
+            📲 Shfaq QR
           </Link>
         </div>
       )}
-
-      {/* Modulet */}
-      <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-slate-900">Modulet</h3>
-        <Link
-          to="/modules"
-          className="text-sm text-indigo-600 hover:text-indigo-700 font-medium"
-        >
-          Shiko të gjitha →
-        </Link>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {MODULES.slice(0, 6).map((m) => (
-          <ModuleCard key={m.slug} module={m} />
-        ))}
-      </div>
     </div>
   );
 }
