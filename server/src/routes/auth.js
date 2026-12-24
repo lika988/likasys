@@ -1,5 +1,11 @@
 import { db, countUsers } from '../db.js';
-import { hashPassword, verifyPassword, signToken, authenticate } from '../auth.js';
+import {
+  hashPassword,
+  verifyPassword,
+  signToken,
+  authenticate,
+  requireAdmin,
+} from '../auth.js';
 
 /** Rreshti i përdoruesit → objekti publik (pa hash). */
 function publicUser(row) {
@@ -82,4 +88,120 @@ export default async function authRoutes(app) {
     }
     return { user: publicUser(row) };
   });
+
+  /* ---------- Përdoruesit (vetëm admin — moduli 09) ---------- */
+
+  const ROLES = ['admin', 'manager', 'staff'];
+
+  // Lista e përdoruesve
+  app.get(
+    '/api/auth/users',
+    { preHandler: [authenticate, requireAdmin] },
+    async () => ({
+      users: db
+        .prepare('SELECT * FROM users ORDER BY id')
+        .all()
+        .map(publicUser),
+    })
+  );
+
+  // Krijo përdorues të ri
+  app.post(
+    '/api/auth/users',
+    { preHandler: [authenticate, requireAdmin] },
+    async (req, reply) => {
+      const { username = '', password = '', fullName = '', role = 'staff' } =
+        req.body || {};
+      const cleanUser = String(username).trim();
+      const cleanRole = String(role);
+
+      if (!cleanUser || cleanUser.length < 3) {
+        return reply.code(400).send({ error: 'Përdoruesi duhet të ketë të paktën 3 karaktere' });
+      }
+      if (String(password).length < 6) {
+        return reply.code(400).send({ error: 'Fjalëkalimi duhet të ketë të paktën 6 karaktere' });
+      }
+      if (!ROLES.includes(cleanRole)) {
+        return reply.code(400).send({ error: 'Roli i palejuar (admin / manager / staff)' });
+      }
+
+      try {
+        const info = db
+          .prepare(
+            `INSERT INTO users (username, password_hash, full_name, role)
+             VALUES (?, ?, ?, ?)`
+          )
+          .run(cleanUser, hashPassword(String(password)), String(fullName).trim(), cleanRole);
+        const row = db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid);
+        app.log.info(`Përdorues i ri: "${cleanUser}" (${cleanRole}) nga "${req.user.username}"`);
+        return reply.code(201).send({ user: publicUser(row) });
+      } catch (e) {
+        if (String(e.message).includes('UNIQUE')) {
+          return reply.code(409).send({ error: 'Ky emër përdoruesi ekziston tashmë' });
+        }
+        throw e;
+      }
+    }
+  );
+
+  // Ndrysho përdorues: status, rol, emër ose fjalëkalim
+  app.patch(
+    '/api/auth/users/:id',
+    { preHandler: [authenticate, requireAdmin] },
+    async (req, reply) => {
+      const id = Number(req.params.id);
+      const row = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+      if (!row) {
+        return reply.code(404).send({ error: 'Përdoruesi nuk u gjet' });
+      }
+
+      const { status, role, fullName, password } = req.body || {};
+      const isSelf = id === req.user.id;
+
+      // Mbrojtje: admin-i nuk mund të çaktivizojë veten ose të heqë rolin e vet
+      if (isSelf && status !== undefined && status !== 'active') {
+        return reply.code(400).send({ error: 'Nuk mund të çaktivizosh veten tënde' });
+      }
+      if (isSelf && role !== undefined && role !== 'admin') {
+        return reply.code(400).send({ error: 'Nuk mund të ndryshosh rolin tënd' });
+      }
+
+      const sets = [];
+      const args = [];
+      if (status !== undefined) {
+        if (!['active', 'inactive'].includes(status)) {
+          return reply.code(400).send({ error: 'Status i palejuar (active / inactive)' });
+        }
+        sets.push('status = ?');
+        args.push(status);
+      }
+      if (role !== undefined) {
+        if (!ROLES.includes(role)) {
+          return reply.code(400).send({ error: 'Roli i palejuar (admin / manager / staff)' });
+        }
+        sets.push('role = ?');
+        args.push(role);
+      }
+      if (fullName !== undefined) {
+        sets.push('full_name = ?');
+        args.push(String(fullName).trim());
+      }
+      if (password !== undefined) {
+        if (String(password).length < 6) {
+          return reply.code(400).send({ error: 'Fjalëkalimi duhet të ketë të paktën 6 karaktere' });
+        }
+        sets.push('password_hash = ?');
+        args.push(hashPassword(String(password)));
+      }
+      if (sets.length === 0) {
+        return reply.code(400).send({ error: 'Asnjë ndryshim i dërguar' });
+      }
+
+      args.push(id);
+      db.prepare(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`).run(...args);
+      const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+      app.log.info(`Përdoruesi "${updated.username}" u përditësua nga "${req.user.username}"`);
+      return { user: publicUser(updated) };
+    }
+  );
 }

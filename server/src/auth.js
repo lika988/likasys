@@ -67,6 +67,13 @@ export function verifyToken(token) {
 /* Fastify preHandler — kërkon Authorization: Bearer <token>           */
 /* ------------------------------------------------------------------ */
 
+/** preHandler dytësor: kërkon rolin admin (vlen pas authenticate). */
+export async function requireAdmin(req, reply) {
+  if (req.user?.role !== 'admin') {
+    return reply.code(403).send({ error: 'Kërkohet roli Administrator' });
+  }
+}
+
 export async function authenticate(req, reply) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;

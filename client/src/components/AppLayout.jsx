@@ -7,12 +7,14 @@ import Icon from './Icon.jsx';
 
 const NAV = [
   { to: '/', label: 'Kryefaqja', icon: 'home', end: true },
-  { to: '/clients', label: 'Klientët', icon: 'users' },
-  { to: '/inventory', label: 'Inventari', icon: 'box' },
-  { to: '/offers', label: 'Ofertat', icon: 'tag' },
+  { to: '/clients', label: 'Klientët', icon: 'users', mod: 'clients' },
+  { to: '/inventory', label: 'Inventari', icon: 'box', mod: 'inventory' },
+  { to: '/offers', label: 'Ofertat', icon: 'tag', mod: 'offers' },
   { to: '/network', label: 'Rrjeti', icon: 'wifi', mobile: false },
   { to: '/settings', label: 'Cilësimet', icon: 'sliders' },
 ];
+
+const DEFAULT_MODULES = ['clients', 'inventory', 'offers'];
 
 const TITLES = {
   '/': 'Kryefaqja',
@@ -61,6 +63,22 @@ export default function AppLayout() {
   const [online, setOnline] = useState(false);
   const [serverVersion, setServerVersion] = useState(null);
   const [title, setTitle] = useState('Kryefaqja');
+  // Modulet e dukshme (nga Cilësimet → modulet); null = ende pa u lexuar
+  const [enabledMods, setEnabledMods] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    api('/api/settings')
+      .then((d) => {
+        if (!alive) return;
+        const csv = String(d?.settings?.['modules.enabled'] || '');
+        setEnabledMods(new Set(csv.split(',').map((s) => s.trim()).filter(Boolean)));
+      })
+      .catch(() => alive && setEnabledMods(new Set(DEFAULT_MODULES)));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // Përditësimi nga GitHub: versioni i ri shfaqet si banner me "një klik"
   const [update, setUpdate] = useState(null);
@@ -120,6 +138,11 @@ export default function AppLayout() {
 
   const initial = (user?.fullName || user?.username || '?').slice(0, 1).toUpperCase();
 
+  // Filtro artikujt sipas moduleve të aktive (Cilësimet → Modulet)
+  const visibleNav = NAV.filter(
+    (item) => !item.mod || !enabledMods || enabledMods.has(item.mod)
+  );
+
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Sidebar — desktop */}
@@ -135,7 +158,7 @@ export default function AppLayout() {
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-          {NAV.map((item) => (
+          {visibleNav.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end} className={desktopLinkClass}>
               <Icon name={item.icon} className="h-5 w-5" />
               <span>{item.label}</span>
@@ -239,7 +262,7 @@ export default function AppLayout() {
         className="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-white border-t border-slate-200 flex"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        {NAV.filter((item) => item.mobile !== false).map((item) => (
+        {visibleNav.filter((item) => item.mobile !== false).map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
