@@ -98,34 +98,27 @@ Hera e parë: hap `http://127.0.0.1:3000` → formulari i setup-it → krijo **a
 - Databazë lokale SQLite: `server/data/likasys.db` — backup = kopje e thjeshtë e skedarit
 - Sekreti i JWT-gjenerohet automatikisht në `server/data/jwt-secret` (i ignoruar nga git)
 
-## Ndërtimi i .exe për Windows
+## Ndërtimi i .exe për Windows (Electron)
 
-```bash
-npm --prefix client run build      # UI-ja duhet të jetë e ndërtuar
-bash packaging/windows/build.sh
-# -> desktop/release/LIKAsys-0.2.1-Setup.exe
-```
+**Shkarkim i gatshëm:**
+[`LIKAsys-0.2.2-Setup.exe`](https://github.com/lika988/likasys/releases/download/v0.2.2/LIKAsys-0.2.2-Setup.exe)
+(128 MB) — te faqja [Releases → Assets](https://github.com/lika988/likasys/releases/tag/v0.2.2).
 
-**Shkarkim i gatshëm (pa ndërtuar):**
-[`LIKAsys-0.2.1-Setup.exe`](https://github.com/lika988/likasys/releases/download/v0.2.1/LIKAsys-0.2.1-Setup.exe)
-— shkarkim direkt nga faqja [Releases → Assets](https://github.com/lika988/likasys/releases/tag/v0.2.1).
+**Program i vërtetë Electron**: dritarja e vetme me ikonën LIKAsys në taskbar
+(pa shfletues), tray me statusin e rrjetit, mbyllja e dritares e fshihet në
+tray (serveri vazhdon për telefonat), instalues i vërtetë Windows (wizard,
+Apps & Features, Uninstall). Të dhënat ruhen te `%APPDATA%\LIKAsys` dhe
+migrojnë vetë nga versionet e mëparshme.
 
-Instaluesi (NSIS, per-user pa admin) vendos programin te `%LOCALAPPDATA%\LIKAsys`,
-krijon shortcuts në desktop dhe Start Menu, nis serverin në sfond pa dritare
-konsolle dhe hap dritaren me Edge/Chrome/Brave në modalitetin `--app`
-(dritare e pastër pa shfletues). Serveri vazhdon të punojë edhe pas mbylljes
-së dritares — telefonat në LAN/Tailscale mbeten të lidhur. Detajet teknike:
-`packaging/windows/README.md`.
+**Ndërtimi automatik (CI):** GitHub Actions (`windows-latest`) ndërton
+Electron-in dhe e ngarkon te Assets sa herë publikohet një tag `v*` — ose
+>manualisht: `gh workflow run "Release Windows installer"`.
+Ndërtim lokal (fallback): `npm --prefix client run build && bash packaging/windows/build.sh`.
 
 **Përditësimet e ardhshme (pa prekur asgjë):** publiko versionin e ri në GitHub →
-programi e shfaq vetë bannerin *"🔄 Përditësim i ri — Instalo me një klik"* →
-kliko → shkarkohet instaluesi, instaluesi ndalon serverin e vjetër, vendos skedarët
-e rinj dhe hap vetë programin e ri. Asnjë hap tjetër.
-
-> **Shënim:** ndërtimi përdor Node.js24 (PyPI) + NSIS në vend të Electron-it,
-> sepse sandbox-i i ndërtimit bllokon shkarkimet e GitHub Releases ku strehohet
-> Electron-i. Konfigurimi i Electron-it (`desktop/`) mbetet i gatshëm për
-> ndërtimet e ardhshme.
+CI-ja e ndërton dhe e ngarkon vetë te Assets → programi e shfaq vetë bannerin
+*"🔄 Përditësim i ri — Instalo me një klik"* → kliko → shkarkohet, programi i
+vjetër mbyllvetë, instaluesi vendos skedarët e rinj dhe **hap vetë versionin e ri**.
 
 ## Statusi i ndërtimit
 
@@ -133,7 +126,6 @@ e rinj dhe hap vetë programin e ri. Asnjë hap tjetër.
 - ✅ **Moduli 01 — Klientët:** CRUD i plotë, parapamje, print, kërkim/filtra
 - ✅ **Moduli 02 — Inventari:** Produkte + Kategori me lidhje të plotë, stats, print, fshirje e mbrojtur
 - ✅ **Moduli 03 — Ofertat:** OfferBuilder me zbritje/taksa, modelet, bashkëngjitje, print A4, status flow
-- ✅ **Paketimi Windows v0.2.1:** `LIKAsys-0.2.1-Setup.exe` (NSIS + Node.js24 + dritare `--app`) — shih "Ndërtimi i .exe për Windows"
+- ✅ **Paketimi Windows (Electron) v0.2.2:** `LIKAsys-0.2.2-Setup.exe` nga CI → GitHub Assets — shih "Ndërtimi i .exe për Windows"
 - ⬜ **Modulet 04–09:** ndërtim një nga një (shih specifikimin)
 - ✅ **Përditësim me një klik:** kontroll automatik në GitHub çdo hapje → banner → instalim silent + rihapje vetë
-- 🔄 **Në plan:** rikthim i shell-it Electron kur të mundet (sandbox-i bllokon shkarkimet e tij)
