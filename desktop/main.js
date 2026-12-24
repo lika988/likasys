@@ -12,6 +12,7 @@
 const { app, BrowserWindow, Tray, Menu, nativeImage, dialog } = require('electron');
 const { spawn } = require('child_process');
 const path = require('path');
+const fs = require('fs');
 const http = require('http');
 
 const PORT = Number(process.env.LIKASYS_PORT || 3000);
@@ -35,6 +36,28 @@ let refreshTimer = null;
 /* ------------------------------------------------------------------ */
 /* Serveri i brendshëm                                                 */
 /* ------------------------------------------------------------------ */
+
+/**
+ * Migrim nga versioni i mëparshëm (NSIS+Node, tė dhënat te
+ * %LOCALAPPDATA%\LIKAsys\server\data) te userData i Electron-it.
+ * Bëhet vetëm një herë — nëse DB-ja e re nuk ekziston ende.
+ */
+function migrateLegacyData() {
+  try {
+    const target = path.join(app.getPath('userData'), 'data');
+    if (fs.existsSync(path.join(target, 'likasys.db'))) return;
+    const legacy = path.join(app.getPath('localAppData'), 'LIKAsys', 'server', 'data');
+    if (!fs.existsSync(path.join(legacy, 'likasys.db'))) return;
+    fs.mkdirSync(target, { recursive: true });
+    for (const f of fs.readdirSync(legacy)) {
+      const src = path.join(legacy, f);
+      if (fs.statSync(src).isFile()) fs.copyFileSync(src, path.join(target, f));
+    }
+    console.log('[migrim] Të dhënat u kopjuan nga versioni i mëparshëm →', target);
+  } catch (e) {
+    console.error('[migrim] Dështoi kopjimi:', e);
+  }
+}
 
 function startServer() {
   const serverEnv = {
@@ -198,7 +221,10 @@ if (!gotLock) {
   });
 
   app.whenReady().then(async () => {
-    if (isPackaged) app.setAppUserModelId('com.likasys.app');
+    if (isPackaged) {
+      app.setAppUserModelId('com.likasys.app');
+      migrateLegacyData();
+    }
 
     startServer();
 

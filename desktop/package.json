@@ -1,6 +1,6 @@
 {
   "name": "likasys-desktop",
-  "version": "0.2.0",
+  "version": "0.2.2",
   "private": true,
   "description": "LIKAsys desktop shell (Electron) — nis serverin e brendshëm dhe hap UI-në",
   "main": "main.js",
@@ -20,20 +20,46 @@
     "directories": {
       "output": "release"
     },
-    "files": ["main.js", "preload.js", "assets/**/*"],
+    "files": [
+      "main.js",
+      "preload.js",
+      "assets/**/*"
+    ],
     "extraResources": [
-      { "from": "../server/src", "to": "server/src" },
-      { "from": "../server/package.json", "to": "server/package.json" },
-      { "from": "../server/node_modules", "to": "server/node_modules" },
-      { "from": "../client/dist", "to": "client/dist" }
+      {
+        "from": "../server/src",
+        "to": "server/src"
+      },
+      {
+        "from": "../server/package.json",
+        "to": "server/package.json"
+      },
+      {
+        "from": "../server/node_modules",
+        "to": "server/node_modules"
+      },
+      {
+        "from": "../client/dist",
+        "to": "client/dist"
+      }
     ],
     "win": {
       "icon": "../client/public/logo.png",
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
-      "artifactName": "LIKAsys-${version}-${target}.${ext}"
+      "artifactName": "LIKAsys-${version}-Setup.exe"
     },
     "nsis": {
       "oneClick": false,
