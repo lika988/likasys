@@ -9,12 +9,13 @@ const NAV = [
   { to: '/', label: 'Kryefaqja', icon: 'home', end: true },
   { to: '/clients', label: 'Klientët', icon: 'users', mod: 'clients' },
   { to: '/inventory', label: 'Inventari', icon: 'box', mod: 'inventory' },
+  { to: '/invoices', label: 'Faturat', icon: 'file', mod: 'invoices' },
   { to: '/offers', label: 'Ofertat', icon: 'tag', mod: 'offers' },
   { to: '/network', label: 'Rrjeti', icon: 'wifi', mobile: false },
   { to: '/settings', label: 'Cilësimet', icon: 'sliders' },
 ];
 
-const DEFAULT_MODULES = ['clients', 'inventory', 'offers'];
+const DEFAULT_MODULES = ['clients', 'inventory', 'offers', 'invoices'];
 
 const TITLES = {
   '/': 'Kryefaqja',
@@ -28,6 +29,8 @@ const TITLES = {
   '/inventory/categories': 'Kategoritë',
   '/offers': 'Ofertat',
   '/offers/new': 'Ofertë e re',
+  '/invoices': 'Faturat',
+  '/invoices/new': 'Faturë e re',
 };
 
 function titleFor(pathname) {
@@ -42,6 +45,7 @@ function titleFor(pathname) {
   if (/^\/inventory\/products\/\d+$/.test(pathname)) return 'Profili i produktit';
   if (/^\/offers\/\d+\/edit$/.test(pathname)) return 'Ndrysho ofertën';
   if (/^\/offers\/\d+$/.test(pathname)) return 'Profili i ofertës';
+  if (/^\/invoices\/\d+$/.test(pathname)) return 'Profili i faturës';
   return TITLES[pathname] || 'LIKAsys';
 }
 

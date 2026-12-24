@@ -1,0 +1,275 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { api } from '../../api.js';
+import Icon from '../../components/Icon.jsx';
+
+/** Moduli04 — Profili i faturës + fleta e printimit (A4). */
+
+const STATUS_BADGE = {
+  draft: 'bg-slate-100 text-slate-600',
+  issued: 'bg-amber-50 text-amber-700',
+  paid: 'bg-emerald-50 text-emerald-700',
+};
+const STATUS_LABEL = { draft: 'Draft', issued: 'E lëshuar', paid: 'E paguar' };
+const METHOD_LABEL = { cash: 'Cash', card: 'Kartë', mobile: 'Mobil', split: 'E ndarë' };
+
+export default function InvoiceProfilePage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [inv, setInv] = useState(null);
+  const [biz, setBiz] = useState({});
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function load() {
+    try {
+      const d = await api(`/api/invoices/${id}`);
+      setInv(d.invoice);
+    } catch (e) {
+      setError(e.message);
+    }
+    api('/api/settings')
+      .then((d) => setBiz(d.settings))
+      .catch(() => {});
+  }
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  async function markPaid() {
+    if (!window.confirm('Ta shlyej këtë faturë? Stoki zbritet automatikisht.')) return;
+    setBusy(true);
+    setError('');
+    try {
+      const d = await api(`/api/invoices/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'paid' }),
+      });
+      setInv(d.invoice);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeDraft() {
+    if (!window.confirm('Ta fshij këtë draft?')) return;
+    setBusy(true);
+    try {
+      await api(`/api/invoices/${id}`, { method: 'DELETE' });
+      navigate('/invoices', { replace: true });
+    } catch (e) {
+      setError(e.message);
+      setBusy(false);
+    }
+  }
+
+  if (error && !inv) {
+    return (
+      <div className="text-center py-10 space-y-3">
+        <p className="text-rose-600">{error}</p>
+        <Link to="/invoices" className="text-indigo-600 font-medium">
+          ← Kthehu te faturat
+        </Link>
+      </div>
+    );
+  }
+  if (!inv) {
+    return <div className="text-slate-400 text-sm py-10 text-center">Duke ngarkuar…</div>;
+  }
+
+  const printDate = new Date().toLocaleString('sq-AL');
+
+  return (
+    <div className="space-y-4">
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 no-print">
+          {error}
+        </div>
+      )}
+
+      {/* Veprime (jo për printim) */}
+      <div className="flex flex-wrap items-center gap-3 no-print">
+        <Link
+          to="/invoices"
+          className="p-2 rounded-lg text-slate-500 hover:bg-slate-100"
+          title="Kthehu"
+        >
+          <Icon name="arrowLeft" className="h-4 w-4" />
+        </Link>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h2 className="text-2xl font-bold text-slate-900 font-mono">{inv.number}</h2>
+            <span
+              className={`px-2 py-1 rounded-full text-xs font-medium ${STATUS_BADGE[inv.status]}`}
+            >
+              {STATUS_LABEL[inv.status]}
+            </span>
+          </div>
+          <p className="text-slate-500 mt-0.5 text-sm">
+            {inv.clientName || 'Klienti rrugës'} · {String(inv.createdAt).slice(0, 16)}
+          </p>
+        </div>
+        <button
+          onClick={() => window.print()}
+          className="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium transition"
+        >
+          🖨 Printoj / PDF
+        </button>
+        {inv.status === 'issued' && (
+          <button
+            onClick={markPaid}
+            disabled={busy}
+            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-medium transition"
+          >
+            ✅ Shlyej ({inv.total.toFixed(2)})
+          </button>
+        )}
+        {inv.status === 'draft' && (
+          <>
+            <Link
+              to={`/invoices/new`}
+              className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition"
+            >
+              Vazhdo në POS
+            </Link>
+            <button
+              onClick={removeDraft}
+              disabled={busy}
+              className="px-4 py-2.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-sm font-medium transition"
+            >
+              Fshij
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* Fleta e printimit */}
+      <div className="print-sheet bg-white rounded-2xl border border-slate-200 p-6 max-w-3xl mx-auto">
+        {/* Koka e biznesit */}
+        <div className="flex items-start justify-between gap-4 border-b-2 border-slate-900 pb-4">
+          <div>
+            <div className="text-lg font-bold text-slate-900">
+              {biz['business.name'] || 'LIKAsys'}
+            </div>
+            <div className="text-xs text-slate-600 space-y-0.5 mt-1">
+              {biz['business.address'] && <div>{biz['business.address']}</div>}
+              {(biz['business.phone'] || biz['business.email']) && (
+                <div>
+                  {biz['business.phone']}
+                  {biz['business.phone'] && biz['business.email'] && ' · '}
+                  {biz['business.email']}
+                </div>
+              )}
+              {biz['business.taxId'] && <div>Nr. fiskal: {biz['business.taxId']}</div>}
+            </div>
+          </div>
+          <div className="text-right">
+            <div className="text-xl font-bold text-slate-900">FATURË</div>
+            <div className="font-mono text-sm font-semibold">{inv.number}</div>
+            <div className="text-xs text-slate-500 mt-1">
+              {String(inv.createdAt).slice(0, 10)}
+            </div>
+          </div>
+        </div>
+
+        {/* Klienti */}
+        <div className="flex justify-between gap-4 py-3 text-sm">
+          <div>
+            <div className="text-xs uppercase tracking-wide text-slate-400">Klienti</div>
+            <div className="font-medium text-slate-900">{inv.clientName || 'Klienti rrugës'}</div>
+            {inv.clientPhone && <div className="text-slate-500">{inv.clientPhone}</div>}
+          </div>
+          <div className="text-right">
+            <div className="text-xs uppercase tracking-wide text-slate-400">Statusi</div>
+            <div className="font-medium text-slate-900">{STATUS_LABEL[inv.status]}</div>
+          </div>
+        </div>
+
+        {/* Artikujt */}
+        <table className="w-full text-sm border-t border-slate-200">
+          <thead>
+            <tr className="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-200">
+              <th className="py-2">#</th>
+              <th className="py-2">Përshkrimi</th>
+              <th className="py-2 text-right">Sasia</th>
+              <th className="py-2 text-right">Çmimi</th>
+              <th className="py-2 text-right">Totali</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {inv.items.map((it, i) => (
+              <tr key={i}>
+                <td className="py-2 text-slate-400">{i + 1}</td>
+                <td className="py-2 text-slate-800">{it.name}</td>
+                <td className="py-2 text-right font-mono">{it.qty}</td>
+                <td className="py-2 text-right font-mono">{it.price.toFixed(2)}</td>
+                <td className="py-2 text-right font-mono font-medium">
+                  {(it.price * it.qty).toFixed(2)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        {/* Totale + pagesa */}
+        <div className="flex justify-end pt-3">
+          <div className="w-64 space-y-1.5 text-sm">
+            <div className="flex justify-between text-slate-500">
+              <span>Nëntotali</span>
+              <span className="font-mono">{inv.subtotal.toFixed(2)}</span>
+            </div>
+            {inv.discount > 0 && (
+              <div className="flex justify-between text-slate-500">
+                <span>Zbritja</span>
+                <span className="font-mono">−{inv.discount.toFixed(2)}</span>
+              </div>
+            )}
+            <div className="flex justify-between text-slate-500">
+              <span>TVSH {inv.taxRate}%</span>
+              <span className="font-mono">+{inv.taxAmount.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between font-bold text-slate-900 text-base border-t border-slate-900 pt-1.5">
+              <span>TOTALI</span>
+              <span className="font-mono">{inv.total.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between text-slate-600 pt-2 border-t border-slate-100">
+              <span>Pagu me {METHOD_LABEL[inv.paymentMethod]}</span>
+              <span className="font-mono">{inv.amountPaid.toFixed(2)}</span>
+            </div>
+            {inv.changeDue > 0 && (
+              <div className="flex justify-between text-slate-600">
+                <span>Kmbimi</span>
+                <span className="font-mono">{inv.changeDue.toFixed(2)}</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {inv.notes && (
+          <div className="mt-3 text-xs text-slate-500 border-t border-slate-100 pt-2">
+            <span className="font-medium">Shënim:</span> {inv.notes}
+          </div>
+        )}
+
+        {/* Nënshkrimet */}
+        <div className="flex justify-between gap-8 mt-8 pt-4 border-t border-dashed border-slate-300 text-xs text-slate-500">
+          <div className="flex-1">
+            <div className="border-t border-slate-400 pt-1">Krijuar nga: {inv.createdBy}</div>
+          </div>
+          <div className="flex-1 text-right">
+            <div className="border-t border-slate-400 pt-1">
+              Nënshkrimi i klientit
+            </div>
+          </div>
+        </div>
+        <div className="text-[10px] text-slate-400 text-center mt-4">
+          Gjeneruar me LIKAsys · {printDate}
+        </div>
+      </div>
+    </div>
+  );
+}

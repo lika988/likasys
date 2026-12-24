@@ -13,7 +13,7 @@
 | 01 | Client | `ClientAddForm` | ✅ Done |
 | 02 | Inventory | `InventoryManager` (`ProductManager` + `CategoryManager`) | ✅ Done |
 | 03 | Offer | `OfferBuilder` | ✅ Done |
-| 04 | Invoices | `InvoiceWorkspace` | ⬜ Not started |
+| 04 | Invoices | `InvoiceWorkspace` | ✅ Done (v0.4.0) |
 | 05 | Service & Return | `ServiceReturnManager` | ⬜ Not started |
 | 06 | Staff | `StaffManager` | ⬜ Not started |
 | 07 | Expenses | `ExpenseTracker` | ⬜ Not started |

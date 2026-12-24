@@ -1,4 +1,7 @@
 import { Navigate, Routes, Route } from 'react-router-dom';
+import InvoicesPage from './pages/invoices/InvoicesPage.jsx';
+import InvoiceWorkspacePage from './pages/invoices/InvoiceWorkspacePage.jsx';
+import InvoiceProfilePage from './pages/invoices/InvoiceProfilePage.jsx';
 import { useAuth } from './auth.jsx';
 import AppLayout from './components/AppLayout.jsx';
 import LoginPage from './pages/LoginPage.jsx';
@@ -61,6 +64,9 @@ export default function App() {
         <Route path="/offers/new" element={<OfferFormPage />} />
         <Route path="/offers/:id" element={<OfferProfilePage />} />
         <Route path="/offers/:id/edit" element={<OfferFormPage />} />
+        <Route path="/invoices" element={<InvoicesPage />} />
+        <Route path="/invoices/new" element={<InvoiceWorkspacePage />} />
+        <Route path="/invoices/:id" element={<InvoiceProfilePage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
