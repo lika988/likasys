@@ -37,8 +37,15 @@ export function listInterfaces() {
 /** IP-ja lokale (Wi-Fi/Ethernet) për qasje nga telefoni në LAN. */
 export function getLanIp() {
   const ifaces = listInterfaces().filter((i) => !i.internal);
-  const physical = ifaces.find((i) => !i.virtual);
-  return (physical || ifaces[0])?.address || null;
+  const isApipa = (addr) => addr.startsWith('169.254.'); // pa DHCP — alternativa e fundit
+  // Prioriteti: fizike reale → fizike APIPA → virtuale
+  return (
+    ifaces.find((i) => !i.virtual && !isApipa(i.address))?.address ||
+    ifaces.find((i) => !i.virtual)?.address ||
+    ifaces.find((i) => !isApipa(i.address))?.address ||
+    ifaces[0]?.address ||
+    null
+  );
 }
 
 /** IP-ja Tailscale (100.x) — përmes interfac-it ose CLI, nëse instaluar. */

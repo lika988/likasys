@@ -1,0 +1,185 @@
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useAuth } from '../auth.jsx';
+import { MODULES } from '../modules.js';
+import { api } from '../api.js';
+import Icon from './Icon.jsx';
+
+const NAV = [
+  { to: '/', label: 'Kryefaqja', icon: 'home', end: true },
+  { to: '/modules', label: 'Modulet', icon: 'grid' },
+  { to: '/network', label: 'Rrjeti', icon: 'wifi' },
+  { to: '/settings', label: 'Cilësimet', icon: 'sliders' },
+];
+
+const TITLES = {
+  '/': 'Kryefaqja',
+  '/modules': 'Të gjitha modulet',
+  '/network': 'Rrjeti & Lidhja',
+  '/settings': 'Cilësimet',
+};
+
+function titleFor(pathname) {
+  if (pathname.startsWith('/modules/')) {
+    const m = MODULES.find((x) => `/modules/${x.slug}` === pathname);
+    return m ? `${m.id}. ${m.name}` : 'Moduli';
+  }
+  return TITLES[pathname] || 'LIKAsys';
+}
+
+const desktopLinkClass = ({ isActive }) =>
+  `flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition ${
+    isActive
+      ? 'bg-indigo-600 text-white shadow-sm'
+      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+  }`;
+
+const mobileLinkClass = ({ isActive }) =>
+  `flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium transition ${
+    isActive ? 'text-indigo-600' : 'text-slate-500'
+  }`;
+
+export default function AppLayout() {
+  const { user, logout } = useAuth();
+  const location = useLocation();
+  const [online, setOnline] = useState(false);
+  const [title, setTitle] = useState('Kryefaqja');
+
+  // Statusi i serverit — poll çdo 20 sekonda
+  useEffect(() => {
+    let alive = true;
+    const ping = () =>
+      api('/api/system/health')
+        .then(() => alive && setOnline(true))
+        .catch(() => alive && setOnline(false));
+    ping();
+    const id = setInterval(ping, 20000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, []);
+
+  useEffect(() => {
+    setTitle(titleFor(location.pathname));
+  }, [location.pathname]);
+
+  const initial = (user?.fullName || user?.username || '?').slice(0, 1).toUpperCase();
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      {/* Sidebar — desktop */}
+      <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col bg-slate-900 z-30">
+        <div className="flex items-center gap-3 h-16 px-5 border-b border-slate-800">
+          <img src="/logo.png" alt="" className="w-9 h-9 rounded-xl" />
+          <div className="min-w-0">
+            <div className="font-bold text-white leading-tight">LIKAsys</div>
+            <div className="text-[11px] text-slate-500">v0.1.0 · server lokal</div>
+          </div>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+          {NAV.map((item) => (
+            <NavLink key={item.to} to={item.to} end={item.end} className={desktopLinkClass}>
+              <Icon name={item.icon} className="h-5 w-5" />
+              <span>{item.label}</span>
+            </NavLink>
+          ))}
+
+          <div className="pt-5 pb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Modulet
+          </div>
+          {MODULES.map((m) => (
+            <NavLink
+              key={m.slug}
+              to={`/modules/${m.slug}`}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-3 py-1.5 rounded-lg text-sm transition ${
+                  isActive
+                    ? 'bg-slate-800 text-white'
+                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-white'
+                }`
+              }
+            >
+              <span className="w-5 text-[11px] font-mono text-slate-600">{m.id}</span>
+              <span className="truncate">{m.name}</span>
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="border-t border-slate-800 p-4 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-full bg-indigo-600 text-white grid place-items-center text-sm font-bold shrink-0">
+            {initial}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-medium text-white truncate">
+              {user?.fullName || user?.username}
+            </div>
+            <div className="text-[11px] text-slate-500 capitalize">{user?.role}</div>
+          </div>
+          <button
+            onClick={logout}
+            title="Dil"
+            className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition"
+          >
+            <Icon name="logout" className="h-4 w-4" />
+          </button>
+        </div>
+      </aside>
+
+      {/* Përmbajtja */}
+      <div className="lg:pl-64 flex flex-col min-h-screen">
+        <header className="sticky top-0 z-20 h-14 bg-white/95 backdrop-blur border-b border-slate-200 flex items-center justify-between gap-3 px-4">
+          <div className="flex items-center gap-2 min-w-0 lg:hidden">
+            <img src="/logo.png" alt="" className="w-7 h-7 rounded-lg" />
+            <span className="font-semibold text-slate-900 text-sm truncate">{title}</span>
+          </div>
+          <h1 className="hidden lg:block text-lg font-semibold text-slate-900">{title}</h1>
+          <div className="flex items-center gap-3 shrink-0">
+            <span
+              className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full ${
+                online ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  online ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'
+                }`}
+              />
+              {online ? 'Server online' : 'Duke u lidhur…'}
+            </span>
+            <button
+              onClick={logout}
+              className="lg:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100"
+              title="Dil"
+            >
+              <Icon name="logout" className="h-4.5 w-4.5" />
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-6 pb-24 lg:pb-8">
+          <Outlet />
+        </main>
+      </div>
+
+      {/* Navigimi poshtë — telefon */}
+      <nav
+        className="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-white border-t border-slate-200 flex"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      >
+        {NAV.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.end}
+            className={`flex-1 ${mobileLinkClass}`}
+          >
+            <Icon name={item.icon} className="h-5 w-5" />
+            <span>{item.label}</span>
+          </NavLink>
+        ))}
+      </nav>
+    </div>
+  );
+}
