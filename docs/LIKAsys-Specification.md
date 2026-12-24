@@ -18,6 +18,8 @@
 | 06 | Staff | `StaffManager` | ⬜ Not started |
 | 07 | Expenses | `ExpenseTracker` | ⬜ Not started |
 | 08 | Calendar | `CalendarNotifier` | ⬜ Not started |
+
+**Windows packaging (v0.2.0):** ✅ `LIKAsys-0.2.0-Setup.exe` — per-user NSIS installer built via `packaging/windows/build.sh` (Node.js 24 runtime from PyPI + Edge/Chrome `--app` window). The Electron shell (`desktop/`) remains configured but is deferred: the build sandbox blocks GitHub release-asset hosts needed to fetch the Electron runtime.
 | 09 | Settings | `SystemSettingsPanel` | ⬜ Not started |
 
 ---

@@ -98,11 +98,32 @@ Hera e parë: hap `http://127.0.0.1:3000` → formulari i setup-it → krijo **a
 - Databazë lokale SQLite: `server/data/likasys.db` — backup = kopje e thjeshtë e skedarit
 - Sekreti i JWT-gjenerohet automatikisht në `server/data/jwt-secret` (i ignoruar nga git)
 
+## Ndërtimi i .exe për Windows
+
+```bash
+npm --prefix client run build      # UI-ja duhet të jetë e ndërtuar
+bash packaging/windows/build.sh
+# -> desktop/release/LIKAsys-0.2.0-Setup.exe
+```
+
+Instaluesi (NSIS, per-user pa admin) vendos programin te `%LOCALAPPDATA%\LIKAsys`,
+krijon shortcuts në desktop dhe Start Menu, nis serverin në sfond pa dritare
+konsolle dhe hap dritaren me Edge/Chrome/Brave në modalitetin `--app`
+(dritare e pastër pa shfletues). Serveri vazhdon të punojë edhe pas mbylljes
+së dritares — telefonat në LAN/Tailscale mbeten të lidhur. Detajet teknike:
+`packaging/windows/README.md`.
+
+> **Shënim:** ndërtimi përdor Node.js24 (PyPI) + NSIS në vend të Electron-it,
+> sepse sandbox-i i ndërtimit bllokon shkarkimet e GitHub Releases ku strehohet
+> Electron-i. Konfigurimi i Electron-it (`desktop/`) mbetet i gatshëm për
+> ndërtimet e ardhshme.
+
 ## Statusi i ndërtimit
 
 - ✅ **Faza 1–5:** Server, Auth, UI Shell, Electron, zbulim Tailscale
 - ✅ **Moduli 01 — Klientët:** CRUD i plotë, parapamje, print, kërkim/filtra
 - ✅ **Moduli 02 — Inventari:** Produkte + Kategori me lidhje të plotë, stats, print, fshirje e mbrojtur
 - ✅ **Moduli 03 — Ofertat:** OfferBuilder me zbritje/taksa, modelet, bashkëngjitje, print A4, status flow
+- ✅ **Paketimi Windows v0.2.0:** `LIKAsys-0.2.0-Setup.exe` (NSIS + Node.js24 + dritare `--app`) — shih "Ndërtimi i .exe për Windows"
 - ⬜ **Modulet 04–09:** ndërtim një nga një (shih specifikimin)
-- 🔄 **Në plan:** paketimi `.exe` për Windows (electron-builder) + **auto-update nga GitHub Releases** brenda programit
+- 🔄 **Në plan:** **auto-update nga GitHub Releases** brenda programit + rikthim i shell-it Electron kur të mundet

@@ -18,7 +18,12 @@ const PORT = Number(process.env.LIKASYS_PORT || 3000);
 const SERVER_URL = `http://127.0.0.1:${PORT}`;
 const DEV_CLIENT = process.env.LIKASYS_DEV_CLIENT === '1';
 
-const SERVER_ENTRY = path.join(__dirname, '..', 'server', 'src', 'index.js');
+const isPackaged = app.isPackaged;
+
+// Në dev: repo-ja ngjitur | Në paketim: brenda resources/ të aplikacionit
+const SERVER_ENTRY = isPackaged
+  ? path.join(process.resourcesPath, 'server', 'src', 'index.js')
+  : path.join(__dirname, '..', 'server', 'src', 'index.js');
 const ICON_PATH = path.join(__dirname, 'assets', 'icon.png');
 
 let mainWindow = null;
@@ -32,13 +37,21 @@ let refreshTimer = null;
 /* ------------------------------------------------------------------ */
 
 function startServer() {
+  const serverEnv = {
+    ...process.env,
+    ELECTRON_RUN_AS_NODE: '1',
+    LIKASYS_PORT: String(PORT),
+  };
+
+  if (isPackaged) {
+    // Të dhënat ruhen te %APPDATA%/LIKAsys (qëndrojnë pas përditësimeve)
+    serverEnv.LIKASYS_DATA_DIR = path.join(app.getPath('userData'), 'data');
+    serverEnv.LIKASYS_CLIENT_DIST = path.join(process.resourcesPath, 'client', 'dist');
+  }
+
   // ELECTRON_RUN_AS_NODE: përdor Node-in e Electron-it si interpretues
   serverProcess = spawn(process.execPath, [SERVER_ENTRY], {
-    env: {
-      ...process.env,
-      ELECTRON_RUN_AS_NODE: '1',
-      LIKASYS_PORT: String(PORT),
-    },
+    env: serverEnv,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 
@@ -50,9 +63,13 @@ function startServer() {
     if (!quitting && code !== 0 && code !== null) {
       dialog.showErrorBox(
         'LIKAsys — gabim serveri',
-        `Serveri ndaloi me kod ${code}.\n\n` +
-          'Sigurohu që varazat janë instaluar:\n' +
-          '  npm --prefix server install'
+        isPackaged
+          ? `Serveri ndaloi me kod ${code}.\n\n` +
+              'Mund të jetë porti 3000 i zënë ose skedarët e dëmtuar.\n' +
+              'Riprovo ose rinstalo LIKAsys.'
+          : `Serveri ndaloi me kod ${code}.\n\n` +
+              'Sigurohu që varazat janë instaluar:\n' +
+              '  npm --prefix server install'
       );
       app.quit();
     }
@@ -181,15 +198,20 @@ if (!gotLock) {
   });
 
   app.whenReady().then(async () => {
+    if (isPackaged) app.setAppUserModelId('com.likasys.app');
+
     startServer();
 
     const ok = await waitForServer();
     if (!ok) {
       dialog.showErrorBox(
         'LIKAsys — serveri nuk u ngrit',
-        `Serveri nuk u përgjigj brenda 20s te ${SERVER_URL}.\n\n` +
-          '1) Instalo varazat: npm --prefix server install\n' +
-          '2) Provo manualisht: npm --prefix server start'
+        isPackaged
+          ? `Serveri nuk u përgjigj brenda 20s.\n\n` +
+              'Kontrollo a nuk është porti 3000 i zënë dhe rinstalo LIKAsys.'
+          : `Serveri nuk u përgjigj brenda 20s te ${SERVER_URL}.\n\n` +
+              '1) Instalo varazat: npm --prefix server install\n' +
+              '2) Provo manualisht: npm --prefix server start'
       );
       app.quit();
       return;
