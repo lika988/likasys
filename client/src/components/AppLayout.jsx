@@ -10,7 +10,6 @@ const NAV = [
   { to: '/clients', label: 'Klientët', icon: 'users' },
   { to: '/inventory', label: 'Inventari', icon: 'box' },
   { to: '/offers', label: 'Ofertat', icon: 'tag' },
-  { to: '/modules', label: 'Modulet', icon: 'grid', mobile: false },
   { to: '/network', label: 'Rrjeti', icon: 'wifi', mobile: false },
   { to: '/settings', label: 'Cilësimet', icon: 'sliders' },
 ];
@@ -45,10 +44,10 @@ function titleFor(pathname) {
 }
 
 const desktopLinkClass = ({ isActive }) =>
-  `flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition ${
+  `flex items-center gap-3 px-3 py-2.5 rounded-xl text-[15px] font-medium transition ${
     isActive
       ? 'bg-indigo-600 text-white shadow-sm'
-      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+      : 'text-slate-700 hover:bg-slate-100'
   }`;
 
 const mobileLinkClass = ({ isActive }) =>
@@ -124,11 +123,11 @@ export default function AppLayout() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Sidebar — desktop */}
-      <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col bg-slate-900 z-30">
-        <div className="flex items-center gap-3 h-16 px-5 border-b border-slate-800">
+      <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col bg-white border-r border-slate-200 z-30">
+        <div className="flex items-center gap-3 h-16 px-5 border-b border-slate-100">
           <img src="/logo.png" alt="" className="w-9 h-9 rounded-xl" />
           <div className="min-w-0">
-            <div className="font-bold text-white leading-tight">LIKAsys</div>
+            <div className="font-bold text-slate-900 leading-tight">LIKAsys</div>
             <div className="text-[11px] text-slate-500">
               v{serverVersion || '…'} · server lokal
             </div>
@@ -142,34 +141,14 @@ export default function AppLayout() {
               <span>{item.label}</span>
             </NavLink>
           ))}
-
-          <div className="pt-5 pb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Modulet
-          </div>
-          {MODULES.map((m) => (
-            <NavLink
-              key={m.slug}
-              to={`/modules/${m.slug}`}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-1.5 rounded-lg text-sm transition ${
-                  isActive
-                    ? 'bg-slate-800 text-white'
-                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-white'
-                }`
-              }
-            >
-              <span className="w-5 text-[11px] font-mono text-slate-600">{m.id}</span>
-              <span className="truncate">{m.name}</span>
-            </NavLink>
-          ))}
         </nav>
 
-        <div className="border-t border-slate-800 p-4 flex items-center gap-3">
+        <div className="border-t border-slate-100 p-4 flex items-center gap-3">
           <div className="w-9 h-9 rounded-full bg-indigo-600 text-white grid place-items-center text-sm font-bold shrink-0">
             {initial}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-medium text-white truncate">
+            <div className="text-sm font-medium text-slate-800 truncate">
               {user?.fullName || user?.username}
             </div>
             <div className="text-[11px] text-slate-500 capitalize">{user?.role}</div>
@@ -177,7 +156,7 @@ export default function AppLayout() {
           <button
             onClick={logout}
             title="Dil"
-            className="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition"
+            className="p-2 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
           >
             <Icon name="logout" className="h-4 w-4" />
           </button>
