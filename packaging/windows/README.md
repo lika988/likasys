@@ -1,3 +1,8 @@
+> **VERSIONI KRYESOR tashmë ndërtohet me Electron** te GitHub Actions
+> (`.github/workflows/release-windows.yml`) → `LIKAsys-<v>-Setup.exe` te Release
+> Assets. Ky skript mbetet si **rrugë alternativë/fallback** (NSIS + Node +
+> dritare Edge).
+
 # Ndërtim për Windows (v0.2.1)
 
 Pakoja gjeneron **`LIKAsys-<version>-Setup.exe`** — instalues per-user (pa admin)
