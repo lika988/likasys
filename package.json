@@ -1,6 +1,6 @@
 {
   "name": "likasys",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "description": "LIKAsys — sistem menaxhimi biznesi me server të integruar në PC dhe qasje nga telefoni (LAN + Tailscale)",
   "engines": {
