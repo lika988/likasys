@@ -101,8 +101,8 @@ Hera e parë: hap `http://127.0.0.1:3000` → formulari i setup-it → krijo **a
 ## Ndërtimi i .exe për Windows (Electron)
 
 **Shkarkim i gatshëm:**
-[`LIKAsys-0.2.2-Setup.exe`](https://github.com/lika988/likasys/releases/download/v0.2.2/LIKAsys-0.2.2-Setup.exe)
-(128 MB) — te faqja [Releases → Assets](https://github.com/lika988/likasys/releases/tag/v0.2.2).
+[`LIKAsys-0.2.3-Setup.exe`](https://github.com/lika988/likasys/releases/download/v0.2.3/LIKAsys-0.2.3-Setup.exe)
+(134 MB) — te faqja [Releases → Assets](https://github.com/lika988/likasys/releases/tag/v0.2.3).
 
 **Program i vërtetë Electron**: dritarja e vetme me ikonën LIKAsys në taskbar
 (pa shfletues), tray me statusin e rrjetit, mbyllja e dritares e fshihet në
@@ -126,6 +126,6 @@ vjetër mbyllvetë, instaluesi vendos skedarët e rinj dhe **hap vetë versionin
 - ✅ **Moduli 01 — Klientët:** CRUD i plotë, parapamje, print, kërkim/filtra
 - ✅ **Moduli 02 — Inventari:** Produkte + Kategori me lidhje të plotë, stats, print, fshirje e mbrojtur
 - ✅ **Moduli 03 — Ofertat:** OfferBuilder me zbritje/taksa, modelet, bashkëngjitje, print A4, status flow
-- ✅ **Paketimi Windows (Electron) v0.2.2:** `LIKAsys-0.2.2-Setup.exe` nga CI → GitHub Assets — shih "Ndërtimi i .exe për Windows"
+- ✅ **Paketimi Windows (Electron) v0.2.3:** `LIKAsys-0.2.3-Setup.exe` nga CI → GitHub Assets — shih "Ndërtimi i .exe për Windows"
 - ⬜ **Modulet 04–09:** ndërtim një nga një (shih specifikimin)
 - ✅ **Përditësim me një klik:** kontroll automatik në GitHub çdo hapje → banner → instalim silent + rihapje vetë
