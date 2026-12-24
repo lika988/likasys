@@ -6,9 +6,10 @@ import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-// Të dyja mund të mbishkruhen për testim (p.sh. server lokal mock)
+// Të trija mund të mbishkruhen për testim (p.sh. server lokal mock)
 const REPO = process.env.LIKASYS_GITHUB_REPO || 'lika988/likasys';
 const GITHUB_API = process.env.LIKASYS_GITHUB_API || 'https://api.github.com';
+const GITHUB_WEB = process.env.LIKASYS_GITHUB_WEB || 'https://github.com';
 
 /** Rezultati i fundit i kontrollit ( në memorje ). */
 let updateState = null;
@@ -32,12 +33,42 @@ function isNewer(a, b) {
 }
 
 /**
- * Release-i më i ri — me3 shtresa:
- * 1) /releases/latest (rruga kryesore)
- * 2) /releases?per_page=5 (fallback kur "latest" kthehet404/5xx)
+ * Rruga1 (kryesore): github.com/releases/latest → redirect te tag-u më i ri.
+ * Përdoret faqja publike e GitHub-it (pa API, pa kufizim kërkesash) —
+ * funksionon edhe kur rrjeti bllokon api.github.com.
+ * Emri i skedarit të instaluesit është deterministik: LIKAsys-<ver>-Setup.exe.
+ */
+async function fetchLatestViaWeb() {
+  const res = await fetch(`${GITHUB_WEB}/${REPO}/releases/latest`, {
+    headers: { 'User-Agent': 'LIKAsys-Updater' },
+    redirect: 'manual', // duam vetëm Location header-in, pa faqen
+    signal: AbortSignal.timeout(8000),
+  });
+  const loc = res.headers.get('location') || '';
+  const m = loc.match(/\/releases\/tag\/v?(\d+\.\d+\.\d+)/);
+  if (!m) return null; // rrjeti bllokoi / s'ka release → bie te API
+  const ver = m[1];
+  const tag = `v${ver}`;
+  return {
+    tag_name: tag,
+    html_url: `${GITHUB_WEB}/${REPO}/releases/tag/${tag}`,
+    body: null,
+    assets: [
+      {
+        name: `LIKAsys-${ver}-Setup.exe`,
+        browser_download_url: `${GITHUB_WEB}/${REPO}/releases/download/${tag}/LIKAsys-${ver}-Setup.exe`,
+      },
+    ],
+  };
+}
+
+/**
+ * Rruga2 (fallback): api.github.com — me3 shtresa:
+ * 1) /releases/latest
+ * 2) /releases?per_page=5 (kur "latest" kthehet404/5xx)
  * 3) gabim i detajuar: statusi + mesazhi i GitHub + kufizim kërkesash
  */
-async function fetchLatestRelease() {
+async function fetchLatestViaApi() {
   const headers = {
     'User-Agent': 'LIKAsys-Updater',
     Accept: 'application/vnd.github+json',
@@ -127,7 +158,16 @@ async function runCheck() {
     return updateState;
   }
   try {
-    const release = await fetchLatestRelease();
+    // Së pari github.com (faqja publike — kalon edhe kur API-ja bllokohet),
+    // pastaj api.github.com si fallback.
+    let release = null;
+    try {
+      release = await fetchLatestViaWeb();
+    } catch {
+      /* rruga web dështoi → provo API-në */
+    }
+    if (!release) release = await fetchLatestViaApi();
+
     const latest = String(release.tag_name || '').replace(/^v/, '');
     const { url, acceptRaw } = resolveDownloadUrl(latest, release);
     updateState = {
