@@ -22,7 +22,7 @@ export const SETTINGS_DEFAULTS = {
   'defaults.paymentTerms': 'Net 7',
   'defaults.invoiceFormat': 'INV-mm-dd-yy-###',
   // Modulet e dukshme në anësore (CSV e slug-ëve)
-  'modules.enabled': 'clients,inventory,offers,invoices',
+  'modules.enabled': 'clients,inventory,offers,invoices,service,staff,expenses,calendar',
 };
 
 const ALLOWED_KEYS = new Set(Object.keys(SETTINGS_DEFAULTS));

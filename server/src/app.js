@@ -12,6 +12,10 @@ import categoryRoutes from './routes/categories.js';
 import productRoutes from './routes/products.js';
 import offerRoutes from './routes/offers.js';
 import invoiceRoutes from './routes/invoices.js';
+import serviceRoutes from './routes/service.js';
+import staffRoutes from './routes/staff.js';
+import expenseRoutes from './routes/expenses.js';
+import eventRoutes from './routes/events.js';
 
 /**
  * Ndërto instancën e Fastify-së.
@@ -47,6 +51,10 @@ export function buildApp({ logger = true } = {}) {
   app.register(productRoutes);
   app.register(offerRoutes);
   app.register(invoiceRoutes);
+  app.register(serviceRoutes);
+  app.register(staffRoutes);
+  app.register(expenseRoutes);
+  app.register(eventRoutes);
 
   // UI (nëse client/dist është ndërtuar)
   const indexFile = path.join(config.clientDist, 'index.html');

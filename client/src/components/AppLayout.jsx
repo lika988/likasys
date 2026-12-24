@@ -11,11 +11,24 @@ const NAV = [
   { to: '/inventory', label: 'Inventari', icon: 'box', mod: 'inventory' },
   { to: '/invoices', label: 'Faturat', icon: 'file', mod: 'invoices' },
   { to: '/offers', label: 'Ofertat', icon: 'tag', mod: 'offers' },
+  { to: '/service', label: 'Shërbimi', icon: 'wrench', mod: 'service' },
+  { to: '/staff', label: 'Stafi', icon: 'user', mod: 'staff' },
+  { to: '/expenses', label: 'Shpenzimet', icon: 'wallet', mod: 'expenses' },
+  { to: '/calendar', label: 'Kalendari', icon: 'calendar', mod: 'calendar' },
   { to: '/network', label: 'Rrjeti', icon: 'wifi', mobile: false },
   { to: '/settings', label: 'Cilësimet', icon: 'sliders' },
 ];
 
-const DEFAULT_MODULES = ['clients', 'inventory', 'offers', 'invoices'];
+const DEFAULT_MODULES = [
+  'clients',
+  'inventory',
+  'offers',
+  'invoices',
+  'service',
+  'staff',
+  'expenses',
+  'calendar',
+];
 
 const TITLES = {
   '/': 'Kryefaqja',
@@ -31,6 +44,11 @@ const TITLES = {
   '/offers/new': 'Ofertë e re',
   '/invoices': 'Faturat',
   '/invoices/new': 'Faturë e re',
+  '/service': 'Shërbimi & Reparimet',
+  '/returns': 'Kthimet',
+  '/staff': 'Stafi',
+  '/expenses': 'Shpenzimet',
+  '/calendar': 'Kalendari',
 };
 
 function titleFor(pathname) {
@@ -46,6 +64,8 @@ function titleFor(pathname) {
   if (/^\/offers\/\d+\/edit$/.test(pathname)) return 'Ndrysho ofertën';
   if (/^\/offers\/\d+$/.test(pathname)) return 'Profili i ofertës';
   if (/^\/invoices\/\d+$/.test(pathname)) return 'Profili i faturës';
+  if (/^\/service\/\d+$/.test(pathname)) return 'Raporti i reparimit';
+  if (/^\/staff\/\d+$/.test(pathname)) return 'Profili i stafit';
   return TITLES[pathname] || 'LIKAsys';
 }
 
@@ -269,7 +289,7 @@ export default function AppLayout() {
 
       {/* Navigimi poshtë — telefon (5 artikuj maks.) */}
       <nav
-        className="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-white border-t border-slate-200 flex"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-white border-t border-slate-200 flex overflow-x-auto"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         {visibleNav.filter((item) => item.mobile !== false).map((item) => (
@@ -277,10 +297,10 @@ export default function AppLayout() {
             key={item.to}
             to={item.to}
             end={item.end}
-            className={`flex-1 ${mobileLinkClass}`}
+            className={`flex-1 shrink-0 min-w-[64px] px-1 ${mobileLinkClass}`}
           >
-            <Icon name={item.icon} className="h-5 w-5" />
-            <span>{item.label}</span>
+            <Icon name={item.icon} className="h-5 w-5 mx-auto" />
+            <span className="truncate block">{item.label}</span>
           </NavLink>
         ))}
       </nav>

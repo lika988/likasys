@@ -14,10 +14,10 @@
 | 02 | Inventory | `InventoryManager` (`ProductManager` + `CategoryManager`) | ✅ Done |
 | 03 | Offer | `OfferBuilder` | ✅ Done |
 | 04 | Invoices | `InvoiceWorkspace` | ✅ Done (v0.4.0) |
-| 05 | Service & Return | `ServiceReturnManager` | ⬜ Not started |
-| 06 | Staff | `StaffManager` | ⬜ Not started |
-| 07 | Expenses | `ExpenseTracker` | ⬜ Not started |
-| 08 | Calendar | `CalendarNotifier` | ⬜ Not started |
+| 05 | Service & Return | `ServiceReturnManager` | ✅ Done (v1.0.0) |
+| 06 | Staff | `StaffManager` | ✅ Done (v1.0.0) |
+| 07 | Expenses | `ExpenseTracker` | ✅ Done (v1.0.0) |
+| 08 | Calendar | `CalendarNotifier` | ✅ Done (v1.0.0) |
 | 09 | Settings | `SystemSettingsPanel` | ✅ Done (v0.3.0) |
 
 **Windows packaging (Electron):** ✅ `LIKAsys-<version>-Setup.exe` (≈134 MB) — real Electron desktop shell (own window/tray icon, close-to-tray, legacy data migration) built by GitHub Actions on `windows-latest` and uploaded to Release Assets (workflow `release-windows.yml`); electron-builder NSIS per-user installer. In-app one-click auto-update (`GET/POST /api/system/update/*`) downloads the new Setup.exe, runs `/S`, old app quits itself, installer relaunches the new version. Fallback local build: `packaging/windows/build.sh` (NSIS+Node+Edge window, legacy).
