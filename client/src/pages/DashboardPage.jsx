@@ -10,6 +10,7 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const [net, setNet] = useState(null);
   const [clientCount, setClientCount] = useState(0);
+  const [productCount, setProductCount] = useState(0);
 
   useEffect(() => {
     api('/api/system/network')
@@ -17,6 +18,9 @@ export default function DashboardPage() {
       .catch(() => {});
     api('/api/clients?per_page=1')
       .then((d) => setClientCount(d.total))
+      .catch(() => {});
+    api('/api/products?per_page=1')
+      .then((d) => setProductCount(d.total))
       .catch(() => {});
   }, []);
 
@@ -29,7 +33,7 @@ export default function DashboardPage() {
 
   const kpis = [
     { label: 'Klientë', value: String(clientCount), icon: 'users' },
-    { label: 'Produkte', value: '0', icon: 'box' },
+    { label: 'Produkte', value: String(productCount), icon: 'box' },
     { label: 'Fatura', value: '0', icon: 'file' },
     { label: 'Shpenzime', value: '0', icon: 'wallet' },
   ];

@@ -47,6 +47,40 @@ CREATE TABLE IF NOT EXISTS clients (
 
 CREATE INDEX IF NOT EXISTS idx_clients_name ON clients (name COLLATE NOCASE);
 
+CREATE TABLE IF NOT EXISTS categories (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  name        TEXT    NOT NULL UNIQUE COLLATE NOCASE,
+  description TEXT    NOT NULL DEFAULT '',
+  status      TEXT    NOT NULL DEFAULT 'active'
+              CHECK (status IN ('active','inactive')),
+  created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+  updated_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS products (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  name            TEXT    NOT NULL,
+  model           TEXT    NOT NULL DEFAULT '',
+  serial_number   TEXT    NOT NULL DEFAULT '',
+  description     TEXT    NOT NULL DEFAULT '',
+  category_id     INTEGER NOT NULL REFERENCES categories(id),
+  stock_quantity  INTEGER NOT NULL DEFAULT 0 CHECK (stock_quantity >= 0),
+  purchase_price  REAL    NOT NULL DEFAULT 0 CHECK (purchase_price >= 0),
+  selling_price   REAL    NOT NULL DEFAULT 0 CHECK (selling_price >= 0),
+  supplier        TEXT    NOT NULL DEFAULT '',
+  sku             TEXT    NOT NULL DEFAULT '',
+  barcode         TEXT    NOT NULL DEFAULT '',
+  warranty_period TEXT    NOT NULL DEFAULT '',
+  tags            TEXT    NOT NULL DEFAULT '[]',
+  status          TEXT    NOT NULL DEFAULT 'active'
+                  CHECK (status IN ('active','inactive')),
+  created_at      TEXT    NOT NULL DEFAULT (datetime('now')),
+  updated_at      TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_products_category ON products (category_id);
+CREATE INDEX IF NOT EXISTS idx_products_name ON products (name COLLATE NOCASE);
+
 CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL

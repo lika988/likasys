@@ -10,6 +10,11 @@ import SettingsPage from './pages/SettingsPage.jsx';
 import ClientsPage from './pages/clients/ClientsPage.jsx';
 import ClientFormPage from './pages/clients/ClientFormPage.jsx';
 import ClientProfilePage from './pages/clients/ClientProfilePage.jsx';
+import InventoryPage from './pages/inventory/InventoryPage.jsx';
+import ProductsPage from './pages/inventory/ProductsPage.jsx';
+import ProductFormPage from './pages/inventory/ProductFormPage.jsx';
+import ProductProfilePage from './pages/inventory/ProductProfilePage.jsx';
+import CategoriesPage from './pages/inventory/CategoriesPage.jsx';
 
 function Splash() {
   return (
@@ -43,6 +48,12 @@ export default function App() {
         <Route path="/clients/new" element={<ClientFormPage />} />
         <Route path="/clients/:id" element={<ClientProfilePage />} />
         <Route path="/clients/:id/edit" element={<ClientFormPage />} />
+        <Route path="/inventory" element={<InventoryPage />} />
+        <Route path="/inventory/products" element={<ProductsPage />} />
+        <Route path="/inventory/products/new" element={<ProductFormPage />} />
+        <Route path="/inventory/products/:id" element={<ProductProfilePage />} />
+        <Route path="/inventory/products/:id/edit" element={<ProductFormPage />} />
+        <Route path="/inventory/categories" element={<CategoriesPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

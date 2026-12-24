@@ -27,7 +27,8 @@ export const MODULES = [
     component: 'InventoryManager',
     icon: 'box',
     color: 'emerald',
-    status: 'planned',
+    status: 'done',
+    path: '/inventory',
     desc: 'Produkte + kategori në një modul të vetëm, me lidhje të plotë midis tyre.',
     highlights: [
       'ProductManager + CategoryManager',

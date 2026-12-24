@@ -8,8 +8,9 @@ import Icon from './Icon.jsx';
 const NAV = [
   { to: '/', label: 'Kryefaqja', icon: 'home', end: true },
   { to: '/clients', label: 'Klientët', icon: 'users' },
+  { to: '/inventory', label: 'Inventari', icon: 'box' },
   { to: '/modules', label: 'Modulet', icon: 'grid' },
-  { to: '/network', label: 'Rrjeti', icon: 'wifi' },
+  { to: '/network', label: 'Rrjeti', icon: 'wifi', mobile: false },
   { to: '/settings', label: 'Cilësimet', icon: 'sliders' },
 ];
 
@@ -19,6 +20,10 @@ const TITLES = {
   '/network': 'Rrjeti & Lidhja',
   '/settings': 'Cilësimet',
   '/clients': 'Klientët',
+  '/inventory': 'Inventari',
+  '/inventory/products': 'Produktet',
+  '/inventory/products/new': 'Produkt i ri',
+  '/inventory/categories': 'Kategoritë',
 };
 
 function titleFor(pathname) {
@@ -29,6 +34,8 @@ function titleFor(pathname) {
   if (pathname === '/clients/new') return 'Klient i ri';
   if (/^\/clients\/\d+\/edit$/.test(pathname)) return 'Ndrysho klientin';
   if (/^\/clients\/\d+$/.test(pathname)) return 'Profili i klientit';
+  if (/^\/inventory\/products\/\d+\/edit$/.test(pathname)) return 'Ndrysho produktin';
+  if (/^\/inventory\/products\/\d+$/.test(pathname)) return 'Profili i produktit';
   return TITLES[pathname] || 'LIKAsys';
 }
 
@@ -168,12 +175,12 @@ export default function AppLayout() {
         </main>
       </div>
 
-      {/* Navigimi poshtë — telefon */}
+      {/* Navigimi poshtë — telefon (5 artikuj maks.) */}
       <nav
         className="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-white border-t border-slate-200 flex"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        {NAV.map((item) => (
+        {NAV.filter((item) => item.mobile !== false).map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
