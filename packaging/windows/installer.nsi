@@ -28,6 +28,14 @@ Page instfiles
 UninstPage uninstConfirm
 UninstPage instfiles
 
+; Pas instalimit (edhe ne modalitetin silent /S nga përditësimi në-program)
+; Pas instalimit (edhe ne modalitetin silent /S nga përditësimi në-program)
+; hap programin e ri automatikisht
+Function .onInstSuccess
+  IfFileExists "$INSTDIR\LIKAsys.exe" 0 +2
+    Exec '"$INSTDIR\LIKAsys.exe"'
+FunctionEnd
+
 Section "LIKAsys (programi)"
   ; Ndalo serverin ekzistues perpara update-it (skedaret te bllokuara ndryshe)
   IfFileExists "$INSTDIR\stop-server.ps1" 0 +3

@@ -1,13 +1,133 @@
 import { config } from '../config.js';
 import { getNetworkInfo } from '../network.js';
+import { authenticate } from '../auth.js';
+import { spawn } from 'node:child_process';
+import fsp from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+
+const REPO = 'lika988/likasys';
+const GITHUB_API = 'https://api.github.com';
+
+/** Rezultati i fundit i kontrollit ( në memorje ). */
+let updateState = null;
+/** true gjatë shkarkimit/instalimit — mbron nga klikime të dyfishta. */
+let installing = false;
+
+function parseVersion(v) {
+  const m = String(v || '').trim().replace(/^v/, '').match(/^(\d+)\.(\d+)\.(\d+)/);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+/** a > b ? */
+function isNewer(a, b) {
+  const va = parseVersion(a);
+  const vb = parseVersion(b);
+  if (!va || !vb) return false;
+  for (let i = 0; i < 3; i++) {
+    if (va[i] !== vb[i]) return va[i] > vb[i];
+  }
+  return false;
+}
+
+async function fetchLatestRelease() {
+  const res = await fetch(`${GITHUB_API}/repos/${REPO}/releases/latest`, {
+    headers: {
+      'User-Agent': 'LIKAsys-Updater',
+      Accept: 'application/vnd.github+json',
+    },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error(`GitHub API: ${res.status}`);
+  return res.json();
+}
 
 /**
- * Rruga publike e rrjetit:
- * - përdoret nga faqja e hyrjes (URL-ja e telefonit pa u kyçur)
- * - nga faqja "Rrjeti" (QR + adresat)
- * - nga tray-i i Electron
+ * URL-ja e shkarkimit të instaluesit:
+ * 1) aset i Release-it (kur ngarkohet normalisht), përndryshe
+ * 2) skedari i kommituar në repo (releases/LIKAsys-<ver>-Setup.exe)
+ *    → merret përmes api.github.com (i arritshëm nga çdo rrjet).
  */
+function resolveDownloadUrl(latest, release) {
+  const asset = (release.assets || []).find((a) =>
+    /^LIKAsys-.*-Setup\.exe$/i.test(a.name || '')
+  );
+  if (asset?.browser_download_url) {
+    return { url: asset.browser_download_url, acceptRaw: false };
+  }
+  return {
+    url: `${GITHUB_API}/repos/${REPO}/contents/releases/LIKAsys-${latest}-Setup.exe`,
+    acceptRaw: true,
+  };
+}
+
+async function runCheck() {
+  // Kanal me porosi / testim: p.sh. LIKASYS_UPDATE_LATEST=9.9.9
+  const forced = process.env.LIKASYS_UPDATE_LATEST;
+  if (forced) {
+    const latest = String(forced).replace(/^v/, '');
+    updateState = {
+      current: config.version,
+      latest,
+      updateAvailable: isNewer(latest, config.version),
+      url: `${GITHUB_API}/repos/${REPO}/contents/releases/LIKAsys-${latest}-Setup.exe`,
+      acceptRaw: true,
+      releaseUrl: null,
+      notes: null,
+      checkedAt: new Date().toISOString(),
+      error: null,
+    };
+    return updateState;
+  }
+  try {
+    const release = await fetchLatestRelease();
+    const latest = String(release.tag_name || '').replace(/^v/, '');
+    const { url, acceptRaw } = resolveDownloadUrl(latest, release);
+    updateState = {
+      current: config.version,
+      latest,
+      updateAvailable: isNewer(latest, config.version),
+      url,
+      acceptRaw,
+      releaseUrl: release.html_url,
+      notes: String(release.body || '').slice(0, 1200),
+      checkedAt: new Date().toISOString(),
+      error: null,
+    };
+  } catch (e) {
+    updateState = {
+      current: config.version,
+      latest: null,
+      updateAvailable: false,
+      url: null,
+      releaseUrl: null,
+      notes: null,
+      checkedAt: new Date().toISOString(),
+      error: `Kontrolli dështoi: ${e.message}`,
+    };
+  }
+  return updateState;
+}
+
+async function downloadUpdate(state) {
+  const dest = path.join(os.tmpdir(), `LIKAsys-${state.latest}-Setup.exe`);
+  const headers = { 'User-Agent': 'LIKAsys-Updater' };
+  if (state.acceptRaw) headers.Accept = 'application/vnd.github.raw';
+
+  const res = await fetch(state.url, { headers, signal: AbortSignal.timeout(120000) });
+  if (!res.ok) throw new Error(`Shkarkimi dështoi (HTTP ${res.status})`);
+  const buf = Buffer.from(await res.arrayBuffer());
+
+  // Verifikim minimal: skedar PE (MZ) dhe madhësi reale
+  if (buf.length < 10 * 1024 * 1024 || buf[0] !== 0x4d || buf[1] !== 0x5a) {
+    throw new Error('Skedari i shkarkuar nuk është instalues i vlefshëm');
+  }
+  await fsp.writeFile(dest, buf);
+  return dest;
+}
+
 export default async function systemRoutes(app) {
+  /* ---------- Publike ---------- */
   app.get('/api/system/health', async () => ({
     ok: true,
     name: config.name,
@@ -17,4 +137,60 @@ export default async function systemRoutes(app) {
   }));
 
   app.get('/api/system/network', async () => getNetworkInfo());
+
+  /* ---------- Përditësimet (kërkoje hyrje) ---------- */
+
+  // Kontroll: a ka version të ri në GitHub?
+  app.get('/api/system/update/check', { preHandler: authenticate }, async () =>
+    runCheck()
+  );
+
+  // Instalim me një klik: shkarkon versionin e ri dhe e ekzekuton
+  // instaluesin në modalitetin silent (/S). Instaluesi ndalon serverin e
+  // vjetër, vendos skedarët e rinj dhe hap vetë programin e ri.
+  app.post(
+    '/api/system/update/install',
+    { preHandler: authenticate },
+    async (req, reply) => {
+    if (installing) {
+      return reply.code(409).send({ error: 'Përditësimi është duke u kryer tashmë' });
+    }
+
+    const state = updateState?.updateAvailable ? updateState : await runCheck();
+    if (!state.updateAvailable) {
+      return reply.code(400).send({ error: 'Nuk ka asnjë përditësim të disponueshëm' });
+    }
+
+    installing = true;
+    try {
+      const file = await downloadUpdate(state);
+
+      if (process.platform !== 'win32') {
+        // Jo në Windows: skedari u verifikua, por instalimi kryhet vetëm atje.
+        return {
+          ok: false,
+          downloaded: true,
+          latest: state.latest,
+          file,
+          reason: 'jo-win32',
+        };
+      }
+
+      // Përgjigja dërgohet PARA se instaluesi të ndalojë këtë proces.
+      reply.send({ ok: true, latest: state.latest, installing: true });
+      setTimeout(() => {
+        try {
+          const child = spawn(file, ['/S'], { detached: true, stdio: 'ignore' });
+          child.unref();
+        } catch {
+          /* instaluesi nuk u ngrit — përdoruesi mund të instalojë manualisht */
+        }
+      }, 600).unref?.();
+      return reply;
+    } catch (e) {
+      return reply.code(500).send({ error: e.message });
+    } finally {
+      installing = false;
+    }
+  });
 }
