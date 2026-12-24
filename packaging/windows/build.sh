@@ -48,6 +48,10 @@ fi
 
 # 4) Payload -----------------------------------------------------------------
 [ -f "$ROOT/client/dist/index.html" ] || { echo "client/dist mungon — npm --prefix client run build"; exit 1; }
+if [ ! -d "$ROOT/server/node_modules" ]; then
+  log "Instaloj varazat e serverit..."
+  npm --prefix "$ROOT/server" ci
+fi
 log "Mbledh payload-in..."
 rm -rf "$BUILD"
 mkdir -p "$PAYLOAD/client"
