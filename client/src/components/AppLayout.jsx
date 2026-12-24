@@ -91,7 +91,7 @@ export default function AppLayout() {
           <img src="/logo.png" alt="" className="w-9 h-9 rounded-xl" />
           <div className="min-w-0">
             <div className="font-bold text-white leading-tight">LIKAsys</div>
-            <div className="text-[11px] text-slate-500">v0.1.0 · server lokal</div>
+            <div className="text-[11px] text-slate-500">v0.2.0 · server lokal</div>
           </div>
         </div>
 

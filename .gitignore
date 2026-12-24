@@ -26,3 +26,9 @@ server/data/jwt-secret
 # Editor
 .vscode/
 .idea/
+
+# Windows packaging cache (node.exe, NSIS extract)
+packaging/windows/.cache/
+packaging/windows/build/
+packaging/windows/LIKAsys.exe
+packaging/windows/LIKAsys-*-Setup.exe
