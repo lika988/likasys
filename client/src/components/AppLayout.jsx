@@ -162,6 +162,12 @@ export default function AppLayout() {
             <NavLink key={item.to} to={item.to} end={item.end} className={desktopLinkClass}>
               <Icon name={item.icon} className="h-5 w-5" />
               <span>{item.label}</span>
+              {item.to === '/settings' && update && !updateDismissed && (
+                <span
+                  className="ml-auto w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-amber-100"
+                  title="Ka përditësim të ri — shiko te Cilësimet"
+                />
+              )}
             </NavLink>
           ))}
         </nav>

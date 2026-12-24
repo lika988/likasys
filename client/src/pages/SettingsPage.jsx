@@ -84,6 +84,8 @@ export default function SettingsPage() {
   // Përditësimi
   const [upd, setUpd] = useState(null);
   const [updBusy, setUpdBusy] = useState(false);
+  const [instPhase, setInstPhase] = useState('idle'); // idle | installing | error
+  const [instError, setInstError] = useState('');
 
   async function loadAll() {
     try {
@@ -103,6 +105,10 @@ export default function SettingsPage() {
 
   useEffect(() => {
     loadAll();
+    // Kontrollo përditësimin sa hapet faqja — gjithmonë tregon statusin
+    api('/api/system/update/check')
+      .then(setUpd)
+      .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin]);
 
@@ -179,6 +185,19 @@ export default function SettingsPage() {
       setError(e.message);
     } finally {
       setUpdBusy(false);
+    }
+  }
+
+  // Instalim me një klik — i njëjti rrugë si banner-i lart
+  async function installUpdate() {
+    setInstPhase('installing');
+    setInstError('');
+    try {
+      await api('/api/system/update/install', { method: 'POST' });
+      // Instaluesi niset pas ~0.6s dhe ndalon serverin — dritara e re hapet vetë
+    } catch (e) {
+      setInstPhase('error');
+      setInstError(e.message);
     }
   }
 
@@ -620,11 +639,11 @@ export default function SettingsPage() {
       {/* ---------- Sistemi ---------- */}
       <Section
         title="Sistemi"
-        description="Versioni, rrjeti dhe përditësimet"
+        description="Versioni, rrjeti dhe përditësimet — kontrollohet automatikisht sa hapet faqja"
         footer={
           <>
             <button className={btnGhost} disabled={updBusy} onClick={checkUpdate}>
-              {updBusy ? 'Duke kontrolluar…' : '🔄 Kontrollo përditësim'}
+              {updBusy ? 'Duke kontrolluar…' : '🔄 Kontrollo përditësim sërish'}
             </button>
             <SavedFlash on={flash.system} />
           </>
@@ -657,22 +676,45 @@ export default function SettingsPage() {
                 : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
             }`}
           >
-            {upd.error
-              ? upd.error
-              : upd.updateAvailable
-              ? `Ka version të ri: v${upd.latest} — përditësimi instalohet me1 klik nga banner-i lart.`
-              : `Je në versionin më të ri (v${upd.current}). ✅`}
-            {upd.releaseUrl && (
-              <a
-                href={upd.releaseUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="underline ml-1"
-              >
-                Shiko ndryshimet
-              </a>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>
+                {upd.error
+                  ? upd.error
+                  : upd.updateAvailable
+                  ? `⬇️ Ka version të ri: v${upd.latest} (ti ke v${upd.current})`
+                  : `Je në versionin më të ri (v${upd.current}). ✅`}
+              </span>
+              {upd.releaseUrl && !upd.error && (
+                <a
+                  href={upd.releaseUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline shrink-0"
+                >
+                  Shiko ndryshimet
+                </a>
+              )}
+            </div>
+            {upd.updateAvailable && (
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <button
+                  onClick={installUpdate}
+                  disabled={instPhase === 'installing'}
+                  className="bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-medium px-3.5 py-1.5 rounded-lg text-sm transition"
+                >
+                  {instPhase === 'installing'
+                    ? '⏳ Duke u instaluar… programi do të hapet vetë'
+                    : '⬇️ Instalo me një klik'}
+                </button>
+                {instPhase === 'error' && (
+                  <span className="text-rose-600 text-xs">{instError}</span>
+                )}
+              </div>
             )}
           </div>
+        )}
+        {!upd && (
+          <p className="mt-3 text-xs text-slate-400">Duke kontrolluar përditësimin…</p>
         )}
       </Section>
 
