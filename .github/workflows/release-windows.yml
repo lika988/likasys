@@ -37,7 +37,10 @@ jobs:
 
       - name: Varazat e serverit
         shell: bash
-        run: npm --prefix server ci
+        # --ignore-scripts: better-sqlite3 ka prebuild të gatshëm brenda
+        # tarball-it (win32-x64) — kompilimi nga burimi (node-gyp) s'është i
+        # nevojshëm dhe dështon pa mjete të veçanta.
+        run: npm --prefix server ci --ignore-scripts
 
       - name: Varazat e desktop-it (Electron + electron-builder)
         shell: bash
