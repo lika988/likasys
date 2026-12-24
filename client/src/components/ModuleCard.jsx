@@ -7,7 +7,7 @@ import { MODULE_COLORS } from '../modules.js';
 export default function ModuleCard({ module: m }) {
   return (
     <Link
-      to={`/modules/${m.slug}`}
+      to={m.path || `/modules/${m.slug}`}
       className="group rounded-xl bg-white border border-slate-200 p-4 hover:border-indigo-300 hover:shadow-sm transition flex flex-col gap-3"
     >
       <div className="flex items-start justify-between">

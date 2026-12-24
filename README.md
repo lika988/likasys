@@ -27,7 +27,7 @@ LIKAsys-i instalohet si program në PC-në tuaj (Windows). Programi nis automati
 
 | # | Module | Komponenti | Statusi |
 |---|--------|-----------|---------|
-| 01 | Klientët | `ClientAddForm` | ⬜ Së shpejti |
+| 01 | Klientët | `ClientAddForm` | ✅ Gati |
 | 02 | Inventari | `InventoryManager` | ⬜ Së shpejti |
 | 03 | Ofertat | `OfferBuilder` | ⬜ Së shpejti |
 | 04 | Faturat · POS | `InvoiceWorkspace` | ⬜ Së shpejti |
@@ -101,4 +101,5 @@ Hera e parë: hap `http://127.0.0.1:3000` → formulari i setup-it → krijo **a
 ## Statusi i ndërtimit
 
 - ✅ **Faza 1–5:** Server, Auth, UI Shell, Electron, zbulim Tailscale
-- ⬜ **Modulet 01–09:** ndërtim një nga një (shih specifikimin)
+- ✅ **Moduli 01 — Klientët:** CRUD i plotë, parapamje, print, kërkim/filtra
+- ⬜ **Modulet 02–09:** ndërtim një nga një (shih specifikimin)

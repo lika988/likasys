@@ -10,7 +10,7 @@
 
 | # | Module | Component | Status |
 |---|--------|-----------|--------|
-| 01 | Client | `ClientAddForm` | ⬜ Not started |
+| 01 | Client | `ClientAddForm` | ✅ Done |
 | 02 | Inventory | `InventoryManager` (`ProductManager` + `CategoryManager`) | ⬜ Not started |
 | 03 | Offer | `OfferBuilder` | ⬜ Not started |
 | 04 | Invoices | `InvoiceWorkspace` | ⬜ Not started |

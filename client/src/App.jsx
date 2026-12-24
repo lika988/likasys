@@ -7,6 +7,9 @@ import ModulesPage from './pages/ModulesPage.jsx';
 import ModulePage from './pages/ModulePage.jsx';
 import NetworkPage from './pages/NetworkPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
+import ClientsPage from './pages/clients/ClientsPage.jsx';
+import ClientFormPage from './pages/clients/ClientFormPage.jsx';
+import ClientProfilePage from './pages/clients/ClientProfilePage.jsx';
 
 function Splash() {
   return (
@@ -36,6 +39,10 @@ export default function App() {
         <Route path="/modules/:slug" element={<ModulePage />} />
         <Route path="/network" element={<NetworkPage />} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/clients" element={<ClientsPage />} />
+        <Route path="/clients/new" element={<ClientFormPage />} />
+        <Route path="/clients/:id" element={<ClientProfilePage />} />
+        <Route path="/clients/:id/edit" element={<ClientFormPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

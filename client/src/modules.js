@@ -10,7 +10,8 @@ export const MODULES = [
     component: 'ClientAddForm',
     icon: 'users',
     color: 'indigo',
-    status: 'planned',
+    status: 'done',
+    path: '/clients',
     desc: 'Shto klientë me kontaktet, biznesin, llojin, tag-et dhe të dhënat e lidhura.',
     highlights: [
       'Kontakte multi-numër + WhatsApp/Viber',

@@ -6,6 +6,7 @@ import fastifyStatic from '@fastify/static';
 import { config } from './config.js';
 import authRoutes from './routes/auth.js';
 import systemRoutes from './routes/system.js';
+import clientRoutes from './routes/clients.js';
 
 /**
  * Ndërto instancën e Fastify-së.
@@ -35,6 +36,7 @@ export function buildApp({ logger = true } = {}) {
   // API
   app.register(systemRoutes);
   app.register(authRoutes);
+  app.register(clientRoutes);
 
   // UI (nëse client/dist është ndërtuar)
   const indexFile = path.join(config.clientDist, 'index.html');

@@ -46,6 +46,14 @@ export default function ModulePage() {
             <h2 className="text-xl font-bold text-slate-900 mt-0.5">{m.name}</h2>
             <p className="font-mono text-xs text-indigo-600 mt-0.5">{m.component}</p>
             <p className="text-slate-600 mt-2">{m.desc}</p>
+            {m.path && (
+              <Link
+                to={m.path}
+                className="mt-3 inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition"
+              >
+                <Icon name="chevron" className="h-4 w-4" /> Hap modulin
+              </Link>
+            )}
           </div>
         </div>
       </div>

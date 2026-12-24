@@ -7,6 +7,7 @@ import Icon from './Icon.jsx';
 
 const NAV = [
   { to: '/', label: 'Kryefaqja', icon: 'home', end: true },
+  { to: '/clients', label: 'Klientët', icon: 'users' },
   { to: '/modules', label: 'Modulet', icon: 'grid' },
   { to: '/network', label: 'Rrjeti', icon: 'wifi' },
   { to: '/settings', label: 'Cilësimet', icon: 'sliders' },
@@ -17,6 +18,7 @@ const TITLES = {
   '/modules': 'Të gjitha modulet',
   '/network': 'Rrjeti & Lidhja',
   '/settings': 'Cilësimet',
+  '/clients': 'Klientët',
 };
 
 function titleFor(pathname) {
@@ -24,6 +26,9 @@ function titleFor(pathname) {
     const m = MODULES.find((x) => `/modules/${x.slug}` === pathname);
     return m ? `${m.id}. ${m.name}` : 'Moduli';
   }
+  if (pathname === '/clients/new') return 'Klient i ri';
+  if (/^\/clients\/\d+\/edit$/.test(pathname)) return 'Ndrysho klientin';
+  if (/^\/clients\/\d+$/.test(pathname)) return 'Profili i klientit';
   return TITLES[pathname] || 'LIKAsys';
 }
 

@@ -9,10 +9,14 @@ import { api } from '../api.js';
 export default function DashboardPage() {
   const { user } = useAuth();
   const [net, setNet] = useState(null);
+  const [clientCount, setClientCount] = useState(0);
 
   useEffect(() => {
     api('/api/system/network')
       .then(setNet)
+      .catch(() => {});
+    api('/api/clients?per_page=1')
+      .then((d) => setClientCount(d.total))
       .catch(() => {});
   }, []);
 
@@ -24,7 +28,7 @@ export default function DashboardPage() {
   });
 
   const kpis = [
-    { label: 'Klientë', value: '0', icon: 'users' },
+    { label: 'Klientë', value: String(clientCount), icon: 'users' },
     { label: 'Produkte', value: '0', icon: 'box' },
     { label: 'Fatura', value: '0', icon: 'file' },
     { label: 'Shpenzime', value: '0', icon: 'wallet' },

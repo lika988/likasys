@@ -26,6 +26,27 @@ CREATE TABLE IF NOT EXISTS users (
   created_at    TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS clients (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  name           TEXT    NOT NULL,
+  phones         TEXT    NOT NULL DEFAULT '[]',
+  channels       TEXT    NOT NULL DEFAULT '[]',
+  address        TEXT    NOT NULL DEFAULT '',
+  location       TEXT    NOT NULL DEFAULT '',
+  business_name  TEXT    NOT NULL DEFAULT '',
+  note           TEXT    NOT NULL DEFAULT '',
+  client_type    TEXT    NOT NULL DEFAULT 'Individual'
+                 CHECK (client_type IN ('Individual','Business','VIP','Other')),
+  tags           TEXT    NOT NULL DEFAULT '[]',
+  assigned_staff TEXT    NOT NULL DEFAULT '',
+  status         TEXT    NOT NULL DEFAULT 'active'
+                 CHECK (status IN ('active','inactive')),
+  created_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+  updated_at     TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_clients_name ON clients (name COLLATE NOCASE);
+
 CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
