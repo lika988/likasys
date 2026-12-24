@@ -18,9 +18,9 @@
 | 06 | Staff | `StaffManager` | ⬜ Not started |
 | 07 | Expenses | `ExpenseTracker` | ⬜ Not started |
 | 08 | Calendar | `CalendarNotifier` | ⬜ Not started |
+| 09 | Settings | `SystemSettingsPanel` | ✅ Done (v0.3.0) |
 
-**Windows packaging (v0.2.2, Electron):** ✅ `LIKAsys-0.2.2-Setup.exe` (128 MB) — real Electron desktop shell (own window/tray icon, close-to-tray, legacy data migration) built by GitHub Actions on `windows-latest` and uploaded to Release Assets (workflow `release-windows.yml`); electron-builder NSIS per-user installer. In-app one-click auto-update (`GET/POST /api/system/update/*`) downloads the new Setup.exe, runs `/S`, old app quits itself, installer relaunches the new version. Fallback local build: `packaging/windows/build.sh` (NSIS+Node+Edge window, legacy).
-| 09 | Settings | `SystemSettingsPanel` | ⬜ Not started |
+**Windows packaging (Electron):** ✅ `LIKAsys-<version>-Setup.exe` (≈134 MB) — real Electron desktop shell (own window/tray icon, close-to-tray, legacy data migration) built by GitHub Actions on `windows-latest` and uploaded to Release Assets (workflow `release-windows.yml`); electron-builder NSIS per-user installer. In-app one-click auto-update (`GET/POST /api/system/update/*`) downloads the new Setup.exe, runs `/S`, old app quits itself, installer relaunches the new version. Fallback local build: `packaging/windows/build.sh` (NSIS+Node+Edge window, legacy).
 
 ---
 

@@ -35,7 +35,7 @@ LIKAsys-i instalohet si program në PC-në tuaj (Windows). Programi nis automati
 | 06 | Stafi | `StaffManager` | ⬜ Së shpejti |
 | 07 | Shpenzimet | `ExpenseTracker` | ⬜ Së shpejti |
 | 08 | Kalendari | `CalendarNotifier` | ⬜ Së shpejti |
-| 09 | Cilësimet | `SystemSettingsPanel` | ⬜ Së shpejti |
+| 09 | Cilësimet | `SystemSettingsPanel` | ✅ Gati |
 
 ## Stack-i
 
@@ -127,5 +127,6 @@ vjetër mbyllvetë, instaluesi vendos skedarët e rinj dhe **hap vetë versionin
 - ✅ **Moduli 02 — Inventari:** Produkte + Kategori me lidhje të plotë, stats, print, fshirje e mbrojtur
 - ✅ **Moduli 03 — Ofertat:** OfferBuilder me zbritje/taksa, modelet, bashkëngjitje, print A4, status flow
 - ✅ **Paketimi Windows (Electron) v0.2.3:** `LIKAsys-0.2.3-Setup.exe` nga CI → GitHub Assets — shih "Ndërtimi i .exe për Windows"
-- ⬜ **Modulet 04–09:** ndërtim një nga një (shih specifikimin)
+- ✅ **Moduli 09 — Cilësimet:** profili i biznesit, parazgjedhjet, togglet e moduleve (sidebar), përdoruesit & rolet, eksporti JSON, historiku i auditimit
+- ⬜ **Modulet 04–08:** ndërtim një nga një (shih specifikimin)
 - ✅ **Përditësim me një klik:** kontroll automatik në GitHub çdo hapje → banner → instalim silent + rihapje vetë

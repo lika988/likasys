@@ -6,6 +6,7 @@ import fastifyStatic from '@fastify/static';
 import { config } from './config.js';
 import authRoutes from './routes/auth.js';
 import systemRoutes from './routes/system.js';
+import settingsRoutes from './routes/settings.js';
 import clientRoutes from './routes/clients.js';
 import categoryRoutes from './routes/categories.js';
 import productRoutes from './routes/products.js';
@@ -39,6 +40,7 @@ export function buildApp({ logger = true } = {}) {
   // API
   app.register(systemRoutes);
   app.register(authRoutes);
+  app.register(settingsRoutes);
   app.register(clientRoutes);
   app.register(categoryRoutes);
   app.register(productRoutes);
