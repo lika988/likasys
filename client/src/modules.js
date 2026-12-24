@@ -44,7 +44,8 @@ export const MODULES = [
     component: 'OfferBuilder',
     icon: 'tag',
     color: 'amber',
-    status: 'planned',
+    status: 'done',
+    path: '/offers',
     desc: 'Ndërto oferta për klientët me sasi, çmime dhe totale automatike.',
     highlights: [
       'Numër automatik OFR-0001',

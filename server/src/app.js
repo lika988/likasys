@@ -9,6 +9,7 @@ import systemRoutes from './routes/system.js';
 import clientRoutes from './routes/clients.js';
 import categoryRoutes from './routes/categories.js';
 import productRoutes from './routes/products.js';
+import offerRoutes from './routes/offers.js';
 
 /**
  * Ndërto instancën e Fastify-së.
@@ -41,6 +42,7 @@ export function buildApp({ logger = true } = {}) {
   app.register(clientRoutes);
   app.register(categoryRoutes);
   app.register(productRoutes);
+  app.register(offerRoutes);
 
   // UI (nëse client/dist është ndërtuar)
   const indexFile = path.join(config.clientDist, 'index.html');

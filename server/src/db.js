@@ -81,6 +81,46 @@ CREATE TABLE IF NOT EXISTS products (
 CREATE INDEX IF NOT EXISTS idx_products_category ON products (category_id);
 CREATE INDEX IF NOT EXISTS idx_products_name ON products (name COLLATE NOCASE);
 
+CREATE TABLE IF NOT EXISTS offers (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  offer_number   TEXT    NOT NULL UNIQUE,
+  client_id      INTEGER NOT NULL REFERENCES clients(id),
+  offer_date     TEXT    NOT NULL,
+  valid_until    TEXT    NOT NULL DEFAULT '',
+  note           TEXT    NOT NULL DEFAULT '',
+  status         TEXT    NOT NULL DEFAULT 'Draft'
+                 CHECK (status IN ('Draft','Sent','Accepted','Rejected')),
+  subtotal       REAL    NOT NULL DEFAULT 0,
+  discount_type  TEXT    NOT NULL DEFAULT 'percent'
+                 CHECK (discount_type IN ('percent','fixed')),
+  discount_value REAL    NOT NULL DEFAULT 0,
+  tax_percent    REAL    NOT NULL DEFAULT 0,
+  total          REAL    NOT NULL DEFAULT 0,
+  items          TEXT    NOT NULL DEFAULT '[]',
+  created_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+  updated_at     TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_offers_client ON offers (client_id);
+CREATE INDEX IF NOT EXISTS idx_offers_number ON offers (offer_number);
+
+CREATE TABLE IF NOT EXISTS offer_templates (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  name       TEXT    NOT NULL UNIQUE COLLATE NOCASE,
+  payload    TEXT    NOT NULL,
+  created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS offer_attachments (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  offer_id    INTEGER NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
+  filename    TEXT    NOT NULL,
+  stored_name TEXT    NOT NULL,
+  mime        TEXT    NOT NULL DEFAULT '',
+  size        INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
