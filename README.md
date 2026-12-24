@@ -106,6 +106,10 @@ bash packaging/windows/build.sh
 # -> desktop/release/LIKAsys-0.2.0-Setup.exe
 ```
 
+**Shkarkim i gatshëm (pa ndërtuar):**
+[`releases/LIKAsys-0.2.0-Setup.exe`](https://github.com/lika988/likasys/raw/main/releases/LIKAsys-0.2.0-Setup.exe)
+— kliko *Download raw file* (ose shkarko nga faqja e Release-it v0.2.0).
+
 Instaluesi (NSIS, per-user pa admin) vendos programin te `%LOCALAPPDATA%\LIKAsys`,
 krijon shortcuts në desktop dhe Start Menu, nis serverin në sfond pa dritare
 konsolle dhe hap dritaren me Edge/Chrome/Brave në modalitetin `--app`
