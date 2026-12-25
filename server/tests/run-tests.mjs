@@ -459,6 +459,69 @@ section('9. Ofertat me punë (montim)');
   ok(tplDel.statusCode === 200, 'modeli fshihet');
 }
 
+/* ---------- 10. Furnitorët + blerjet ---------- */
+section('10. Furnitorët + blerjet');
+{
+  const created = await app.inject({
+    method: 'POST', url: '/api/suppliers', headers: JSONH(token),
+    payload: { name: 'X Biznesi', phone: '044111222', email: 'x@biz.test' },
+  });
+  ok(created.statusCode === 201, 'furnitor i ri 201');
+  const supplierId = created.json().supplier?.id;
+
+  const noName = await app.inject({ method: 'POST', url: '/api/suppliers', headers: JSONH(token), payload: { name: '' } });
+  ok(noName.statusCode === 400, 'furnitor pa emër →400');
+
+  const stockBefore = (await app.inject({ method: 'GET', url: `/api/products/${productId}`, headers: H(token) })).json().product.stockQuantity;
+
+  const buy = await app.inject({
+    method: 'POST', url: `/api/suppliers/${supplierId}/purchases`, headers: JSONH(token),
+    payload: { items: [{ productId, quantity: 10, unitCost: 40 }], note: 'Porosi e parë', purchaseDate: '2026-12-20' },
+  });
+  ok(buy.statusCode === 201 && buy.json().total === 400, 'blerje 10×40 = 400', String(buy.body).slice(0, 80));
+
+  const prod = (await app.inject({ method: 'GET', url: `/api/products/${productId}`, headers: H(token) })).json().product;
+  ok(prod.stockQuantity === stockBefore + 10, 'stoku u rrit me 10');
+  ok(prod.purchasePrice === 40, 'çmimi i blerjes u përditësua në 40');
+
+  const sup = (await app.inject({ method: 'GET', url: `/api/suppliers/${supplierId}`, headers: H(token) })).json();
+  ok(sup.supplier.purchaseCount === 1 && sup.supplier.totalSpent === 400, 'furnitori: 1 blerje, 400€ total');
+  ok(sup.purchases[0]?.productId === productId && sup.purchases[0]?.quantity === 10, 'historia ruan rreshtin');
+
+  const hist = await app.inject({ method: 'GET', url: `/api/suppliers/price-history?productId=${productId}`, headers: H(token) });
+  ok(hist.statusCode === 200 && hist.json().items[0]?.supplierName === 'X Biznesi', 'historia e çmimeve sipas furnitorit');
+
+  const badQty = await app.inject({
+    method: 'POST', url: `/api/suppliers/${supplierId}/purchases`, headers: JSONH(token),
+    payload: { items: [{ productId, quantity: 0, unitCost: 10 }] },
+  });
+  ok(badQty.statusCode === 400, 'sasi 0 → 400');
+
+  const badProd = await app.inject({
+    method: 'POST', url: `/api/suppliers/${supplierId}/purchases`, headers: JSONH(token),
+    payload: { items: [{ productId: 999999, quantity: 1, unitCost: 10 }] },
+  });
+  ok(badProd.statusCode === 400, 'produkt i panjohur → 400');
+
+  const delUsed = await app.inject({ method: 'DELETE', url: `/api/suppliers/${supplierId}`, headers: H(token) });
+  ok(delUsed.statusCode === 409, 'furnitor me blerje nuk fshihet (409)');
+
+  const inactive = await app.inject({
+    method: 'PUT', url: `/api/suppliers/${supplierId}`, headers: JSONH(token),
+    payload: { name: 'X Biznesi', status: 'inactive' },
+  });
+  ok(inactive.statusCode === 200, 'furnitori u vendos joaktiv');
+  const blockedBuy = await app.inject({
+    method: 'POST', url: `/api/suppliers/${supplierId}/purchases`, headers: JSONH(token),
+    payload: { items: [{ productId, quantity: 1, unitCost: 10 }] },
+  });
+  ok(blockedBuy.statusCode === 400, 'blerje nga furnitor joaktiv → 400');
+
+  const emptyId = (await app.inject({ method: 'POST', url: '/api/suppliers', headers: JSONH(token), payload: { name: 'Pa blerje' } })).json().supplier.id;
+  const delOk = await app.inject({ method: 'DELETE', url: `/api/suppliers/${emptyId}`, headers: H(token) });
+  ok(delOk.statusCode === 200, 'furnitor pa blerje fshihet');
+}
+
 /* ---------- Përfundim ---------- */
 console.log(`\n${'='.repeat(46)}`);
 console.log(`Rezultati: ${passed} kaluan, ${failed} dështuan`);

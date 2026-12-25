@@ -30,6 +30,8 @@ import ExpensesPage from './pages/expenses/ExpensesPage.jsx';
 import CalendarPage from './pages/calendar/CalendarPage.jsx';
 import PublicInvoicePage from './pages/PublicInvoicePage.jsx';
 import PublicClientPage from './pages/PublicClientPage.jsx';
+import SuppliersPage from './pages/suppliers/SuppliersPage.jsx';
+import SupplierProfilePage from './pages/suppliers/SupplierProfilePage.jsx';
 
 function Splash() {
   return (
@@ -73,6 +75,8 @@ export default function App() {
         <Route path="/inventory/products/:id" element={<ProductProfilePage />} />
         <Route path="/inventory/products/:id/edit" element={<ProductFormPage />} />
         <Route path="/inventory/categories" element={<CategoriesPage />} />
+        <Route path="/suppliers" element={<SuppliersPage />} />
+        <Route path="/suppliers/:id" element={<SupplierProfilePage />} />
         <Route path="/offers" element={<OffersPage />} />
         <Route path="/offers/new" element={<OfferFormPage />} />
         <Route path="/offers/:id" element={<OfferProfilePage />} />
