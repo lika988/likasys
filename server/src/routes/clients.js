@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { db } from '../db.js';
 import { authenticate } from '../auth.js';
 
@@ -240,7 +241,24 @@ export default async function clientRoutes(app) {
   });
 
   /* ---------- Import CSV/Excel i klientëve (JSON rreshta) ---------- */
-  app.post('/api/clients/import', async (req, reply) => {
+  /* ---------- Tokeni i portalit publik të klientit (QR) ---------- */
+// Idempotent: ruan tokenin e parë gjeneruar; skedari publik /p/client/:token
+// i jep klientit faturat, borxhet dhe kthimet e tij pa hyrje në sistem.
+app.post('/api/clients/:id/portal-token', async (req, reply) => {
+  const { id } = req.params;
+  const row = db
+    .prepare('SELECT portal_token FROM clients WHERE id = ?')
+    .get(id);
+  if (!row) return reply.code(404).send({ error: 'Klienti nuk u gjet' });
+  let token = row.portal_token;
+  if (!token) {
+    token = crypto.randomBytes(24).toString('hex');
+    db.prepare('UPDATE clients SET portal_token = ? WHERE id = ?').run(token, id);
+  }
+  return { token };
+});
+
+app.post('/api/clients/import', async (req, reply) => {
     const rows = Array.isArray(req.body?.rows) ? req.body.rows.slice(0, 1000) : [];
     if (rows.length === 0) {
       return reply.code(400).send({ error: 'S\'ka rreshta për import' });
