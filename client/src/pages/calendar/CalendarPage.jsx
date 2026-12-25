@@ -132,7 +132,7 @@ export default function CalendarPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold text-slate-900">Kalendari</h2>
-          <p className="text-slate-500 mt-1">Moduli08 — afatet, punët dhe kujtesat</p>
+          <p className="text-slate-500 mt-1">Afatet, punët dhe kujtesat</p>
         </div>
         <button
           onClick={() => setShowForm((v) => !v)}

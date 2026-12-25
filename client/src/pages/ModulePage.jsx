@@ -40,7 +40,6 @@ export default function ModulePage() {
           </span>
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-mono text-slate-400">Moduli {m.id}</span>
               <StatusBadge status={m.status} />
             </div>
             <h2 className="text-xl font-bold text-slate-900 mt-0.5">{m.name}</h2>
@@ -73,11 +72,10 @@ export default function ModulePage() {
         </ul>
       </div>
 
-      {/* Shënim ndërtimi */}
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-500">
+      {m.status !== 'done' && <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-500">
         Ndërtimi i këtij moduli vjen në fazat e radhës. Specifikimi i plotë:{' '}
         <span className="font-mono">docs/LIKAsys-Specification.md</span>
-      </div>
+      </div>}
     </div>
   );
 }

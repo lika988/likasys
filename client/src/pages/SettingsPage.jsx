@@ -667,7 +667,7 @@ export default function SettingsPage() {
         footer={
           <>
             <button className={btnGhost} disabled={busy} onClick={exportSettings}>
-              ⬇ Shkarko cilësimet (JSON)
+               Shkarko cilësimet (JSON)
             </button>
             <SavedFlash on={flash.export} />
           </>
@@ -739,7 +739,7 @@ export default function SettingsPage() {
                 {upd.error
                   ? upd.error
                   : upd.updateAvailable
-                  ? `⬇ Ka version të ri: v${upd.latest} (ti ke v${upd.current})`
+                  ? ` Ka version të ri: v${upd.latest} (ti ke v${upd.current})`
                   : `Je në versionin më të ri (v${upd.current}). `}
               </span>
               {upd.releaseUrl && !upd.error && (
@@ -761,8 +761,8 @@ export default function SettingsPage() {
                   className="bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-medium px-3.5 py-1.5 rounded-lg text-sm transition"
                 >
                   {instPhase === 'installing'
-                    ? '⏳ Duke u instaluar… programi do të hapet vetë'
-                    : '⬇ Instalo me një klik'}
+                    ? ' Duke u instaluar… programi do të hapet vetë'
+                    : ' Instalo me një klik'}
                 </button>
                 {instPhase === 'error' && (
                   <span className="text-rose-600 text-xs">{instError}</span>

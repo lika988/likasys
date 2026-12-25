@@ -46,7 +46,7 @@ export default function DashboardPage() {
             typeof Notification !== 'undefined' &&
             Notification.permission === 'granted'
           ) {
-            new Notification('LIKAsys 🔔', {
+            new Notification('LIKAsys ', {
               body: items[0]?.text || `Ke ${items.length} njoftime`,
             });
           }

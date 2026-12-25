@@ -135,7 +135,7 @@ export default function ClientsPage() {
             className="btn btn-secondary gap-2"
             title="Eksporto listën si CSV"
           >
-            ⬇ Eksport
+             Eksport
           </button>
           <Link
             to="/clients/new"
@@ -391,7 +391,7 @@ export default function ClientsPage() {
                 }
                 className="px-4 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50"
               >
-                ⬇ Shkarko modelin
+                 Shkarko modelin
               </button>
             </div>
             {importResult && (

@@ -58,7 +58,7 @@ const TITLES = {
 function titleFor(pathname) {
   if (pathname.startsWith('/modules/')) {
     const m = MODULES.find((x) => `/modules/${x.slug}` === pathname);
-    return m ? `${m.id}. ${m.name}` : 'Moduli';
+    return m ? `${m.id}. ${m.name}` : 'Faqja';
   }
   if (pathname === '/clients/new') return 'Klient i ri';
   if (/^\/clients\/\d+\/edit$/.test(pathname)) return 'Ndrysho klientin';
@@ -399,13 +399,13 @@ export default function AppLayout() {
               >
                 {updatePhase === 'installing'
                   ? dlProgress?.state === 'downloading' && dlProgress.total > 0
-                    ? `⏳ Duke shkarkuar… ${Math.round(
+                    ? ` Duke shkarkuar… ${Math.round(
                         (dlProgress.received / dlProgress.total) * 100
                       )}%`
                     : dlProgress?.state === 'installing'
                       ? ' Duke instaluar… programi do të hapet vetë'
-                      : '⏳ Duke përgatitur…'
-                  : '⬇ Instalo me një klik'}
+                      : ' Duke përgatitur…'
+                  : ' Instalo me një klik'}
               </button>
               {updatePhase === 'error' && (
                 <span className="text-red-600 text-xs">{updateError}</span>

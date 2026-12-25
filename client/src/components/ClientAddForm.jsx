@@ -312,7 +312,7 @@ export default function ClientAddForm({ initial = null, onSave, onCancel, busy =
               maxLength={120}
             />
           </Row>
-          <Row label="Stafi i caktuar" hint="Lidhje me Modulin 06 (Stafi) së shpejti">
+          <Row label="Stafi i caktuar" hint="Lidhet me stafin e caktuar">
             <input
               className={inputCls}
               value={form.assignedStaff}

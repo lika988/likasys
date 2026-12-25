@@ -79,7 +79,7 @@ export default function StaffPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold text-slate-900">Stafi</h2>
-          <p className="text-slate-500 mt-1">Moduli06 — ekipi dhe pagesat e tyre</p>
+          <p className="text-slate-500 mt-1">Ekipi dhe pagesat e tyre</p>
         </div>
         <div className="flex gap-2">
           <button
@@ -94,7 +94,7 @@ export default function StaffPage() {
             className="btn btn-secondary gap-2"
             title="Eksporto si CSV"
           >
-            ⬇ Eksport
+             Eksport
           </button>
           <button
             onClick={() => setShowForm((v) => !v)}

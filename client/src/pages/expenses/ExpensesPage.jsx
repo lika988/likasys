@@ -104,7 +104,7 @@ export default function ExpensesPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold text-slate-900">Shpenzimet</h2>
-          <p className="text-slate-500 mt-1">Moduli07 — të gjitha shpenzimet në një vend</p>
+          <p className="text-slate-500 mt-1">Të gjitha shpenzimet në një vend</p>
         </div>
         <div className="flex gap-2">
           <button
@@ -121,7 +121,7 @@ export default function ExpensesPage() {
             className="btn btn-secondary gap-2"
             title="Eksporto si CSV"
           >
-            ⬇ Eksport
+             Eksport
           </button>
           <button
             onClick={() => setShowForm((v) => !v)}

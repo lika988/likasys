@@ -81,7 +81,7 @@ export default function OfferProfilePage() {
 
   async function sendOffer() {
     await setStatus('Sent');
-    setShowPrint(true); // "Dërgo" → statusi + export/print (email vjen me SMTP te Moduli 09)
+    setShowPrint(true); // "Dërgo" → statusi + export/print (email përmes SMTP te Cilësimet)
   }
 
   async function confirmDelete() {

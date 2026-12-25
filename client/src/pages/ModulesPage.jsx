@@ -7,7 +7,7 @@ export default function ModulesPage() {
       <div>
         <h2 className="text-2xl font-bold text-slate-900">Modulet</h2>
         <p className="text-slate-500 mt-1">
-          9 module — ndërtim një nga një, sipas specifikimit.
+          9 module në sistem.
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

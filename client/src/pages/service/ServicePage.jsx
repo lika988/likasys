@@ -125,7 +125,7 @@ export default function ServicePage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold text-slate-900">Shërbimi & Reparimet</h2>
-          <p className="text-slate-500 mt-1">Moduli05 — raportet e reparimit</p>
+          <p className="text-slate-500 mt-1">Raportet e reparimit</p>
         </div>
         <button
           onClick={() => setShowForm((v) => !v)}
