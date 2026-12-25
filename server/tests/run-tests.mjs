@@ -596,6 +596,40 @@ section('12. Oferta publike (QR)');
   ok(junk.statusCode === 400, 'token i pavlefshëm → 400');
 }
 
+/* ---------- 13. Raporti mujor i fitimit ---------- */
+section('13. Raporti mujor i fitimit');
+{
+  const month = new Date().toISOString().slice(0, 7);
+  const getR = async () => (await app.inject({ method: 'GET', url: `/api/reports/monthly?month=${month}`, headers: H(token) })).json();
+  const pp = (await app.inject({ method: 'GET', url: `/api/products/${productId}`, headers: H(token) })).json().product.purchasePrice;
+
+  const before = await getR();
+  const inv = await app.inject({
+    method: 'POST', url: '/api/invoices', headers: JSONH(token),
+    payload: { clientId, items: [{ product_id: productId, name: 'Raport-test', price: 100, qty: 2 }], status: 'paid', amountPaid: 200, paymentMethod: 'cash' },
+  });
+  ok(inv.statusCode === 201, 'faturë për raport u krijua', String(inv.body).slice(0, 80));
+  const mid = await getR();
+  ok(Math.round((mid.salesNet - before.salesNet) * 100) === 20000, 'shitjet neto +200€');
+  ok(Math.round((mid.cogs - before.cogs) * 100) === Math.round(2 * pp * 100), `kostoja e mallit = 2 × çmimi i blerjes (${pp})`);
+
+  const cr = await app.inject({
+    method: 'POST', url: `/api/invoices/${inv.json().invoice.id}/credit`, headers: JSONH(token),
+    payload: { items: [{ index: 0, qty: 1 }] },
+  });
+  ok(cr.statusCode === 201, 'kredinotë 1 copë u krijua', String(cr.body).slice(0, 80));
+  const after = await getR();
+  ok(Math.round((after.returns - before.returns) * 100) === 10000, 'kthimet +100€');
+  ok(Math.round((after.cogs - before.cogs) * 100) === Math.round(pp * 100), 'mallit e kthyer kthehen në kosto (−1 copë)');
+  ok(after.netProfit === Math.round((after.grossProfit - after.expenses - after.salaries) * 100) / 100, 'fitimi neto = bruto − shpenzime − paga');
+  ok(Array.isArray(after.topProducts) && after.topProducts.length > 0, 'top produktet ekzistojnë');
+
+  const badM = await app.inject({ method: 'GET', url: '/api/reports/monthly?month=2026-13', headers: H(token) });
+  ok(badM.statusCode === 400, 'muaj i pavlefshëm → 400');
+  const noAuth = await app.inject({ method: 'GET', url: '/api/reports/monthly' });
+  ok(noAuth.statusCode === 401, 'raporti kërkon hyrje');
+}
+
 /* ---------- Përfundim ---------- */
 console.log(`\n${'='.repeat(46)}`);
 console.log(`Rezultati: ${passed} kaluan, ${failed} dështuan`);

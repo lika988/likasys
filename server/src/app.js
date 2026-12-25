@@ -18,6 +18,7 @@ import staffRoutes from './routes/staff.js';
 import expenseRoutes from './routes/expenses.js';
 import eventRoutes from './routes/events.js';
 import supplierRoutes from './routes/suppliers.js';
+import reportRoutes from './routes/reports.js';
 
 /**
  * Ndërto instancën e Fastify-së.
@@ -93,6 +94,7 @@ export function buildApp({ logger = true } = {}) {
   app.register(categoryRoutes);
   app.register(productRoutes);
   app.register(supplierRoutes);
+  app.register(reportRoutes);
   app.register(offerRoutes);
   app.register(invoiceRoutes);
   app.register(serviceRoutes);
