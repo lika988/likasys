@@ -210,26 +210,52 @@ async function downloadUpdate(state) {
   updateProgress.received = 0;
   updateProgress.total = 0;
 
-  const res = await fetch(state.url, { headers, signal: AbortSignal.timeout(300000) });
-  if (!res.ok) throw new Error(`Shkarkimi dështoi (HTTP ${res.status})`);
-  const total = Number(res.headers.get('content-length')) || 0;
-  updateProgress.total = total;
-
-  // Stream me raportim progresi (p.sh. "45.2 / 134 MB")
+  // Pa kufizim të kohës totale (instaluesi ~135 MB; lidhja e ngadaltë mund të zgjasë >5 min).
+  // Ndërpritet vetëm nëse ndalon rrjedha e të dhënave për 60 sekonda.
+  const STALL_MS = 60000;
+  const controller = new AbortController();
+  let stallTimer = null;
+  const armStall = () => {
+    clearTimeout(stallTimer);
+    stallTimer = setTimeout(() => controller.abort(), STALL_MS);
+  };
+  const netErr = () => new Error('Shkarkimi u ndërpre — kontrollo lidhjen dhe provo sërish');
+  armStall();
   let buf;
-  if (res.body && typeof res.body.getReader === 'function') {
-    const reader = res.body.getReader();
-    const chunks = [];
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      updateProgress.received += value.length;
+  try {
+    let res;
+    try {
+      res = await fetch(state.url, { headers, signal: controller.signal });
+    } catch {
+      throw netErr();
     }
-    buf = Buffer.concat(chunks);
-  } else {
-    buf = Buffer.from(await res.arrayBuffer());
-    updateProgress.received = buf.length;
+    if (!res.ok) throw new Error(`Shkarkimi dështoi (HTTP ${res.status})`);
+    const total = Number(res.headers.get('content-length')) || 0;
+    updateProgress.total = total;
+
+    // Stream me raportim progresi (p.sh. "45.2 / 134 MB")
+    if (res.body && typeof res.body.getReader === 'function') {
+      const reader = res.body.getReader();
+      const chunks = [];
+      for (;;) {
+        let r;
+        try {
+          r = await reader.read();
+        } catch {
+          throw netErr();
+        }
+        if (r.done) break;
+        armStall();
+        chunks.push(r.value);
+        updateProgress.received += r.value.length;
+      }
+      buf = Buffer.concat(chunks);
+    } else {
+      buf = Buffer.from(await res.arrayBuffer());
+      updateProgress.received = buf.length;
+    }
+  } finally {
+    clearTimeout(stallTimer);
   }
 
   // Verifikim minimal: skedar PE (MZ) dhe madhësi reale
