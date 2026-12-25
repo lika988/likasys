@@ -116,30 +116,58 @@ function sanitizeOffer(body = {}) {
   }
 
   const rawItems = Array.isArray(body.items) ? body.items : [];
-  if (rawItems.length === 0) return { error: 'Shto të paktën një produkt në ofertë' };
+  if (rawItems.length === 0) return { error: 'Shto të paktën një artikull në ofertë' };
   if (rawItems.length > 100) return { error: 'Maksimumi 100 artikuj' };
 
+  // Dy lloje artikujsh: produkt (nga inventari) dhe punë/montim (pa produkt).
+  // Puna jepet me emër + çmim — p.sh. \"Montim kamere\" 25€/copë ose 80€/copë.
   const items = [];
   for (const raw of rawItems) {
-    const pid = Number(raw?.productId);
-    if (!Number.isInteger(pid) || pid <= 0) {
-      return { error: 'Çdo artikull duhet të ketë një produkt të zgjedhur' };
-    }
-    const product = db
-      .prepare('SELECT id, name, model, description FROM products WHERE id = ?')
-      .get(pid);
-    if (!product) return { error: `Produkti #${pid} nuk ekziston më` };
+    const isLabor =
+      raw?.kind === 'labor' || (!raw?.productId && String(raw?.name ?? '').trim() !== '');
 
     const qty = Number(raw?.quantity);
     if (!Number.isFinite(qty) || qty < 1 || qty > 999999) {
-      return { error: `Sasia për "${product.name}" duhet të jetë ≥ 1` };
+      return { error: 'Sasia duhet të jetë ≥ 1' };
     }
     const price = Number(raw?.unitPrice);
     if (!Number.isFinite(price) || price < 0) {
-      return { error: `Çmimi për "${product.name}" nuk është i vlefshëm` };
+      return { error: 'Çmimi nuk është i vlefshëm' };
     }
 
+    if (isLabor) {
+      const name = String(raw?.name ?? '')
+        .trim()
+        .slice(0, 200);
+      if (!name) return { error: 'Puna/montimi duhet të ketë emër' };
+      items.push({
+        kind: 'labor',
+        productId: null,
+        name,
+        model: '',
+        description: String(raw?.description ?? '')
+          .trim()
+          .slice(0, 500),
+        quantity: Math.trunc(qty),
+        unitPrice: r2(price),
+        purchasePrice: 0,
+      });
+      continue;
+    }
+
+    const pid = Number(raw?.productId);
+    if (!Number.isInteger(pid) || pid <= 0) {
+      return { error: 'Çdo artikull duhet të jetë produkt ose punë (montim) me emër' };
+    }
+    const product = db
+      .prepare(
+        'SELECT id, name, model, description, purchase_price FROM products WHERE id = ?'
+      )
+      .get(pid);
+    if (!product) return { error: `Produkti #${pid} nuk ekziston më` };
+
     items.push({
+      kind: 'product',
       productId: product.id,
       name: product.name,
       model: product.model || '',
@@ -148,6 +176,8 @@ function sanitizeOffer(body = {}) {
         .slice(0, 500),
       quantity: Math.trunc(qty),
       unitPrice: r2(price),
+      // Çmimi i blerjes (te furnitori) — për llogaritjen e fitimit
+      purchasePrice: r2(Number(product.purchase_price) || 0),
     });
   }
 

@@ -16,6 +16,22 @@ export default function OfferProfilePage() {
   const [convertNotice, setConvertNotice] = useState('');
   const [converting, setConverting] = useState(false);
 
+  // Fitimi (vetëm në ekran — nuk shfaqet në printimin që i jepet klientit)
+  const hasCost = Boolean(offer?.items?.some((it) => Number(it.purchasePrice) > 0));
+  const cost =
+    offer?.items?.reduce(
+      (s, it) => s + (Number(it.purchasePrice) || 0) * (Number(it.quantity) || 0),
+      0
+    ) || 0;
+  const discountAmt = offer
+    ? offer.discountType === 'percent'
+      ? (offer.subtotal * offer.discountValue) / 100
+      : Number(offer.discountValue) || 0
+    : 0;
+  const net = (offer?.subtotal || 0) - discountAmt;
+  const profit = Math.round((net - cost) * 100) / 100;
+  const marginPct = net > 0 ? Math.round((profit / net) * 1000) / 10 : 0;
+
   // Oferta → Faturë me një klik (serveri numëron faturën sipas Cilësimeve)
   const convertToInvoice = async () => {
     setConverting(true);
@@ -293,7 +309,14 @@ export default function OfferProfilePage() {
                 {offer.items.map((it, i) => (
                   <tr key={i}>
                     <td className="py-2.5 pr-3">
-                      <div className="font-medium text-slate-800">{it.name}</div>
+                      <div className="font-medium text-slate-800">
+                        {it.name}
+                        {it.kind === 'labor' && (
+                          <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 align-middle">
+                            Punë
+                          </span>
+                        )}
+                      </div>
                       {it.description && (
                         <div className="text-xs text-slate-400">{it.description}</div>
                       )}
@@ -351,6 +374,34 @@ export default function OfferProfilePage() {
               <span>Gjithsej</span>
               <span className="font-mono text-base">{eur(offer.total)}</span>
             </div>
+            {hasCost && (
+              <div className="mt-3 rounded-xl bg-emerald-50 border border-emerald-100 p-3 space-y-1.5">
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Kosto e blerjes</span>
+                  <span className="font-mono text-slate-700">{eur(cost)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Fitimi yt</span>
+                  <span
+                    className={`font-mono font-bold ${
+                      profit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                    }`}
+                  >
+                    {eur(profit)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Marzhi</span>
+                  <span
+                    className={`font-mono font-semibold ${
+                      profit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                    }`}
+                  >
+                    {marginPct}%
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
           {offer.note && (
             <div className="mt-4 text-sm text-slate-600 bg-slate-50 rounded-lg p-3 whitespace-pre-wrap">
