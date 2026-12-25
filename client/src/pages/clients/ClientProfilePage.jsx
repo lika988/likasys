@@ -213,35 +213,6 @@ export default function ClientProfilePage() {
             )}
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <h3 className="font-semibold text-slate-900 mb-1">Të dhënat e lidhura</h3>
-            <p className="text-xs text-slate-400 mb-3">
-              Lidhjet plotësohen automatikisht me modulet përkatëse.
-            </p>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { label: 'Fatura', icon: 'file' },
-                { label: 'Ofertat', icon: 'tag' },
-                { label: 'Blerjet', icon: 'box' },
-                { label: 'Shërbimet', icon: 'wrench' },
-              ].map((x) => (
-                <div
-                  key={x.label}
-                  className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-3 text-center"
-                >
-                  <Icon
-                    name={x.icon}
-                    className="h-4 w-4 text-slate-400 mx-auto"
-                  />
-                  <div className="text-lg font-bold text-slate-300 mt-1">0</div>
-                  <div className="text-[11px] text-slate-400">{x.label}</div>
-                </div>
-              ))}
-            </div>
-            <p className="text-[11px] text-slate-400 mt-3">
-              Në ndërtim: modulet 03–05 lidhen këtu automatikisht.
-            </p>
-          </div>
         </div>
       </div>
 
@@ -415,37 +386,6 @@ function PrintSheet({ client, onClose }) {
         )}
 
         {/* Të dhënat e lidhura */}
-        <div className="mt-6">
-          <div className="font-semibold text-slate-800 text-sm mb-2">
-            Të dhënat e lidhura (sistem)
-          </div>
-          <table className="w-full text-sm border border-slate-300">
-            <thead>
-              <tr className="bg-slate-100">
-                <th className="text-left px-3 py-1.5 border-b border-slate-300">Moduli</th>
-                <th className="text-left px-3 py-1.5 border-b border-slate-300">Regjistrime</th>
-                <th className="text-left px-3 py-1.5 border-b border-slate-300">Statusi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                ['Fatura (04)', 0, 'Në ndërtim'],
-                ['Ofertat (03)', 0, 'Në ndërtim'],
-                ['Blerjet / Inventari (02)', 0, 'Në ndërtim'],
-                ['Shërbimet (05)', 0, 'Në ndërtim'],
-              ].map(([label, count, status]) => (
-                <tr key={label}>
-                  <td className="px-3 py-1.5 border-b border-slate-200">{label}</td>
-                  <td className="px-3 py-1.5 border-b border-slate-200">{count}</td>
-                  <td className="px-3 py-1.5 border-b border-slate-200 text-slate-500">
-                    {status}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
         {/* Nënshkrimet */}
         <div className="mt-10 grid grid-cols-2 gap-10 text-xs text-slate-500">
           <div className="border-t border-slate-400 pt-1.5">Nënshkrimi i klientit</div>

@@ -480,7 +480,7 @@ export default function InvoiceWorkspacePage() {
                 disabled={saving || cart.length === 0}
                 className="px-3 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium transition"
               >
-                ⏸ Mbaj më vonë
+                 Mbaj më vonë
               </button>
             </div>
           </div>

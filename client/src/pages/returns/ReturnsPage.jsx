@@ -126,7 +126,7 @@ export default function ReturnsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold text-slate-900">Kthimet</h2>
-          <p className="text-slate-500 mt-1">Moduli05 — kthim produkteh me rikthim stoki</p>
+          <p className="text-slate-500 mt-1">Kthim produkteh me rikthim stoki</p>
         </div>
         <button
           onClick={() => setShowForm((v) => !v)}

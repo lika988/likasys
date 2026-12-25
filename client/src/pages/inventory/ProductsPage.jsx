@@ -190,7 +190,7 @@ export default function ProductsPage() {
             className="btn btn-secondary gap-2"
             title="Eksporto listën e dukshme si CSV"
           >
-            ⬇ Eksport
+             Eksport
           </button>
           <Link
             to="/inventory/categories"
@@ -519,7 +519,7 @@ export default function ProductsPage() {
                 }
                 className="px-4 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50"
               >
-                ⬇ Shkarko modelin
+                 Shkarko modelin
               </button>
             </div>
             {importResult && (

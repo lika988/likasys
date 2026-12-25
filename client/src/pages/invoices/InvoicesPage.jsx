@@ -80,7 +80,7 @@ export default function InvoicesPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold text-slate-900">Faturat</h2>
-          <p className="text-slate-500 mt-1">Moduli04 — faturim i shpejtë stil POS</p>
+          <p className="text-slate-500 mt-1">Faturim i shpejtë stil POS</p>
         </div>
         <div className="flex gap-2">
           <button
@@ -96,7 +96,7 @@ export default function InvoicesPage() {
             className="btn btn-secondary gap-2"
             title="Eksporto si CSV"
           >
-            ⬇ Eksport
+             Eksport
           </button>
           <Link
             to="/invoices/new"

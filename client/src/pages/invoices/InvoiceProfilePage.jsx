@@ -243,7 +243,7 @@ export default function InvoiceProfilePage() {
           className="btn btn-secondary"
           title="Eksporto artikujt si CSV"
         >
-          ⬇ CSV
+           CSV
         </button>
         {inv.status === 'paid' && (inv.kind || 'invoice') === 'invoice' && !inv.parentId && (
           <button
