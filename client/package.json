@@ -1,6 +1,6 @@
 {
   "name": "likasys-client",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "description": "LIKAsys UI — React + Vite + Tailwind (responsive PC/telefon)",
   "type": "module",
