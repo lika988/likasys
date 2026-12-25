@@ -96,9 +96,9 @@ export default function DashboardPage() {
           <Link
             key={a.to}
             to={a.to}
-            className="flex items-center justify-center gap-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-lg font-semibold px-6 py-5 shadow-sm transition"
+            className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 hover:shadow-sm px-4 py-3 text-sm font-medium text-slate-800 transition"
           >
-            <span className="text-2xl">{a.emoji}</span>
+            <span className="text-lg leading-none">{a.emoji}</span>
             {a.label}
           </Link>
         ))}

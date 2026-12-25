@@ -112,6 +112,16 @@ export function buildApp({ logger = true } = {}) {
       prefix: '/',
       index: ['index.html'],
     });
+    // Asetet me hash (/assets/*) → cache i gjatë; index.html → no-cache (versioni i ri merret menjëherë)
+    app.addHook('onSend', async (req, reply, payload) => {
+      const url = req.url.split('?')[0];
+      if (url.startsWith('/assets/')) {
+        reply.header('Cache-Control', 'public, max-age=31536000, immutable');
+      } else if (!url.startsWith('/api/') && reply.statusCode < 400 && !reply.hasHeader('Cache-Control')) {
+        reply.header('Cache-Control', 'no-cache');
+      }
+      return payload;
+    });
   }
 
   // 404: /api/* → JSON; gjithçka tjetër → SPA index.html (routing anësor në React)

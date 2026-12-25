@@ -1,39 +1,48 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Routes, Route } from 'react-router-dom';
-import InvoicesPage from './pages/invoices/InvoicesPage.jsx';
-import InvoiceWorkspacePage from './pages/invoices/InvoiceWorkspacePage.jsx';
-import InvoiceProfilePage from './pages/invoices/InvoiceProfilePage.jsx';
+const InvoicesPage = lazy(() => import('./pages/invoices/InvoicesPage.jsx'));
+const InvoiceWorkspacePage = lazy(() => import('./pages/invoices/InvoiceWorkspacePage.jsx'));
+const InvoiceProfilePage = lazy(() => import('./pages/invoices/InvoiceProfilePage.jsx'));
 import { useAuth } from './auth.jsx';
 import AppLayout from './components/AppLayout.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
-import ModulesPage from './pages/ModulesPage.jsx';
-import ModulePage from './pages/ModulePage.jsx';
-import NetworkPage from './pages/NetworkPage.jsx';
-import SettingsPage from './pages/SettingsPage.jsx';
-import ClientsPage from './pages/clients/ClientsPage.jsx';
-import ClientFormPage from './pages/clients/ClientFormPage.jsx';
-import ClientProfilePage from './pages/clients/ClientProfilePage.jsx';
-import InventoryPage from './pages/inventory/InventoryPage.jsx';
-import OffersPage from './pages/offers/OffersPage.jsx';
-import OfferFormPage from './pages/offers/OfferFormPage.jsx';
-import OfferProfilePage from './pages/offers/OfferProfilePage.jsx';
-import ProductsPage from './pages/inventory/ProductsPage.jsx';
-import ProductFormPage from './pages/inventory/ProductFormPage.jsx';
-import ProductProfilePage from './pages/inventory/ProductProfilePage.jsx';
-import CategoriesPage from './pages/inventory/CategoriesPage.jsx';
-import ServicePage from './pages/service/ServicePage.jsx';
-import ServiceProfilePage from './pages/service/ServiceProfilePage.jsx';
-import ReturnsPage from './pages/returns/ReturnsPage.jsx';
-import StaffPage from './pages/staff/StaffPage.jsx';
-import StaffProfilePage from './pages/staff/StaffProfilePage.jsx';
-import ExpensesPage from './pages/expenses/ExpensesPage.jsx';
-import CalendarPage from './pages/calendar/CalendarPage.jsx';
-import PublicInvoicePage from './pages/PublicInvoicePage.jsx';
-import PublicClientPage from './pages/PublicClientPage.jsx';
-import PublicOfferPage from './pages/PublicOfferPage.jsx';
-import ReportsPage from './pages/reports/ReportsPage.jsx';
-import SuppliersPage from './pages/suppliers/SuppliersPage.jsx';
-import SupplierProfilePage from './pages/suppliers/SupplierProfilePage.jsx';
+const ModulesPage = lazy(() => import('./pages/ModulesPage.jsx'));
+const ModulePage = lazy(() => import('./pages/ModulePage.jsx'));
+const NetworkPage = lazy(() => import('./pages/NetworkPage.jsx'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage.jsx'));
+const ClientsPage = lazy(() => import('./pages/clients/ClientsPage.jsx'));
+const ClientFormPage = lazy(() => import('./pages/clients/ClientFormPage.jsx'));
+const ClientProfilePage = lazy(() => import('./pages/clients/ClientProfilePage.jsx'));
+const InventoryPage = lazy(() => import('./pages/inventory/InventoryPage.jsx'));
+const OffersPage = lazy(() => import('./pages/offers/OffersPage.jsx'));
+const OfferFormPage = lazy(() => import('./pages/offers/OfferFormPage.jsx'));
+const OfferProfilePage = lazy(() => import('./pages/offers/OfferProfilePage.jsx'));
+const ProductsPage = lazy(() => import('./pages/inventory/ProductsPage.jsx'));
+const ProductFormPage = lazy(() => import('./pages/inventory/ProductFormPage.jsx'));
+const ProductProfilePage = lazy(() => import('./pages/inventory/ProductProfilePage.jsx'));
+const CategoriesPage = lazy(() => import('./pages/inventory/CategoriesPage.jsx'));
+const ServicePage = lazy(() => import('./pages/service/ServicePage.jsx'));
+const ServiceProfilePage = lazy(() => import('./pages/service/ServiceProfilePage.jsx'));
+const ReturnsPage = lazy(() => import('./pages/returns/ReturnsPage.jsx'));
+const StaffPage = lazy(() => import('./pages/staff/StaffPage.jsx'));
+const StaffProfilePage = lazy(() => import('./pages/staff/StaffProfilePage.jsx'));
+const ExpensesPage = lazy(() => import('./pages/expenses/ExpensesPage.jsx'));
+const CalendarPage = lazy(() => import('./pages/calendar/CalendarPage.jsx'));
+const PublicInvoicePage = lazy(() => import('./pages/PublicInvoicePage.jsx'));
+const PublicClientPage = lazy(() => import('./pages/PublicClientPage.jsx'));
+const PublicOfferPage = lazy(() => import('./pages/PublicOfferPage.jsx'));
+const ReportsPage = lazy(() => import('./pages/reports/ReportsPage.jsx'));
+const SuppliersPage = lazy(() => import('./pages/suppliers/SuppliersPage.jsx'));
+const SupplierProfilePage = lazy(() => import('./pages/suppliers/SupplierProfilePage.jsx'));
+
+function PageLoader() {
+  return (
+    <div className="grid place-items-center py-24">
+      <div className="h-7 w-7 rounded-full border-2 border-slate-200 border-t-indigo-600 animate-spin" />
+    </div>
+  );
+}
 
 function Splash() {
   return (
@@ -52,6 +61,7 @@ export default function App() {
   if (loading) return <Splash />;
 
   return (
+    <Suspense fallback={<PageLoader />}>
     <Routes>
       <Route
         path="/login"
@@ -98,5 +108,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
   );
 }
