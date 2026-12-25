@@ -7,7 +7,15 @@ import { OFFER_STATUS, eur, computeTotals } from './constants.js';
 const inputCls =
   'w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500';
 
-const emptyItem = () => ({ productId: '', description: '', quantity: 1, unitPrice: '' });
+const emptyItem = () => ({ kind: 'product', productId: '', description: '', quantity: 1, unitPrice: '' });
+const emptyLabor = (name = 'Montim kamere', price = '') => ({
+  kind: 'labor',
+  productId: '',
+  name,
+  description: '',
+  quantity: 1,
+  unitPrice: price === '' ? '' : String(price),
+});
 
 /**
  * OfferBuilder — formulari i ofertës:
@@ -76,12 +84,14 @@ export default function OfferFormPage() {
           taxPercent: String(o.taxPercent || ''),
           items: o.items.length
             ? o.items.map((it) => ({
-                productId: String(it.productId),
+                kind: it.kind === 'labor' ? 'labor' : 'product',
+                productId: it.productId ? String(it.productId) : '',
+                name: it.name || '',
                 description: it.description || '',
                 quantity: it.quantity,
                 unitPrice: String(it.unitPrice),
-                name: it.name,
                 model: it.model,
+                purchasePrice: it.purchasePrice,
               }))
             : [emptyItem()],
         });
@@ -131,13 +141,36 @@ export default function OfferFormPage() {
     [form.items, form.discountType, form.discountValue, form.taxPercent]
   );
 
+  /* Fitimi live — kosto e blerjes (te furnitori) kundrejt çmimit të shitjes */
+  const cost = useMemo(() => {
+    let sum = 0;
+    for (const it of form.items) {
+      if (it.kind === 'labor' || !it.productId) continue;
+      const p = productMap.get(it.productId);
+      const purchase = Number(it.purchasePrice ?? p?.purchasePrice ?? 0) || 0;
+      sum += purchase * (Number(it.quantity) || 0);
+    }
+    return Math.round(sum * 100) / 100;
+  }, [form.items, productMap]);
+  const net = Math.round((totals.subtotal - totals.discount) * 100) / 100;
+  const profit = Math.round((net - cost) * 100) / 100;
+  const marginPct = net > 0 ? Math.round((profit / net) * 1000) / 10 : 0;
+
+  /* Shto rresht pune/montimi — çmimi ndryshohet lirisht rast pas rasti */
+  const addLabor = (name, price) =>
+    setForm((f) => ({ ...f, items: [...f.items, emptyLabor(name, price)] }));
+
   /* Validim + ruajtje */
   function validate() {
     if (!form.clientId) return 'Zgjidh klientin';
-    const filled = form.items.filter((it) => it.productId);
-    if (filled.length === 0) return 'Shto të paktën një produkt';
+    const filled = form.items.filter((it) =>
+      it.kind === 'labor' ? String(it.name || '').trim() : it.productId
+    );
+    if (filled.length === 0) return 'Shto të paktën një artikull (produkt ose punë)';
     for (const it of form.items) {
-      if (!it.productId) continue;
+      if (it.kind === 'labor') {
+        if (!String(it.name || '').trim()) return 'Puna/montimi duhet të ketë emër';
+      } else if (!it.productId) continue;
       if (!(Number(it.quantity) >= 1)) return 'Sasia duhet të jetë ≥ 1';
       if (!(Number(it.unitPrice) >= 0) || it.unitPrice === '')
         return 'Çmimi i njësisë duhet të jetë ≥ 0';
@@ -162,13 +195,24 @@ export default function OfferFormPage() {
       discountValue: Number(form.discountValue) || 0,
       taxPercent: Number(form.taxPercent) || 0,
       items: form.items
-        .filter((it) => it.productId)
-        .map((it) => ({
-          productId: Number(it.productId),
-          description: it.description,
-          quantity: Number(it.quantity),
-          unitPrice: Number(it.unitPrice),
-        })),
+        .filter((it) => (it.kind === 'labor' ? String(it.name || '').trim() : it.productId))
+        .map((it) =>
+          it.kind === 'labor'
+            ? {
+                kind: 'labor',
+                name: it.name,
+                description: it.description,
+                quantity: Number(it.quantity),
+                unitPrice: Number(it.unitPrice),
+              }
+            : {
+                kind: 'product',
+                productId: Number(it.productId),
+                description: it.description,
+                quantity: Number(it.quantity),
+                unitPrice: Number(it.unitPrice),
+              }
+        ),
     };
     setSaving(true);
     try {
@@ -198,7 +242,9 @@ export default function OfferFormPage() {
         items:
           Array.isArray(p.items) && p.items.length
             ? p.items.map((it) => ({
-                productId: String(it.productId),
+                kind: it.kind === 'labor' ? 'labor' : 'product',
+                productId: it.productId ? String(it.productId) : '',
+                name: it.name || '',
                 description: it.description || '',
                 quantity: it.quantity || 1,
                 unitPrice: String(it.unitPrice ?? ''),
@@ -226,13 +272,24 @@ export default function OfferFormPage() {
           name,
           payload: {
             items: form.items
-              .filter((it) => it.productId)
-              .map((it) => ({
-                productId: Number(it.productId),
-                description: it.description,
-                quantity: Number(it.quantity),
-                unitPrice: Number(it.unitPrice),
-              })),
+              .filter((it) => (it.kind === 'labor' ? String(it.name || '').trim() : it.productId))
+              .map((it) =>
+                it.kind === 'labor'
+                  ? {
+                      kind: 'labor',
+                      name: it.name,
+                      description: it.description,
+                      quantity: Number(it.quantity),
+                      unitPrice: Number(it.unitPrice),
+                    }
+                  : {
+                      kind: 'product',
+                      productId: Number(it.productId),
+                      description: it.description,
+                      quantity: Number(it.quantity),
+                      unitPrice: Number(it.unitPrice),
+                    }
+              ),
             discountType: form.discountType,
             discountValue: Number(form.discountValue) || 0,
             taxPercent: Number(form.taxPercent) || 0,
@@ -417,17 +474,40 @@ export default function OfferFormPage() {
 
           {/* Artikujt */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="font-semibold text-slate-900">
-                Produktet <span className="text-rose-500">*</span>
+                Artikujt <span className="text-rose-500">*</span>
               </h3>
-              <button
-                type="button"
-                onClick={addItem}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-sky-600 hover:text-sky-700"
-              >
-                <Icon name="plus" className="h-4 w-4" /> Shto produkt
-              </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={addItem}
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-sky-600 hover:text-sky-700"
+                >
+                  <Icon name="plus" className="h-4 w-4" /> Produkt
+                </button>
+                <span className="text-xs text-slate-300 mx-1">|</span>
+                <span className="text-xs font-medium text-slate-500">🔧 Montim:</span>
+                {[25, 40, 80].map((price) => (
+                  <button
+                    key={price}
+                    type="button"
+                    onClick={() => addLabor('Montim kamere', price)}
+                    className="border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg px-2.5 py-1.5 text-xs font-medium transition"
+                    title={`Shto punë: Montim kamere ${price}€/copë (sasia dhe çmimi ndryshohen lirisht)`}
+                  >
+                    {price}€/copë
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => addLabor('Montim / punë', '')}
+                  className="border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg px-2.5 py-1.5 text-xs font-medium transition"
+                  title="Shto punë tjetër me çmim të lirë"
+                >
+                  + Punë tjetër
+                </button>
+              </div>
             </div>
 
             {products.length === 0 && (
@@ -448,34 +528,59 @@ export default function OfferFormPage() {
                     key={i}
                     className="rounded-xl border border-slate-200 p-3 sm:p-4 grid gap-3 lg:grid-cols-12 items-start"
                   >
-                    <div className="lg:col-span-5">
-                      <span className="text-xs font-medium text-slate-500">Produkti *</span>
-                      <select
-                        className={`${inputCls} mt-1`}
-                        value={it.productId}
-                        onChange={(e) => onProductChange(i, e.target.value)}
-                      >
-                        <option value="">— Zgjidh produktin —</option>
-                        {products.map((pr) => (
-                          <option key={pr.id} value={pr.id}>
-                            {pr.name} {pr.model ? `(${pr.model})` : ''}
-                          </option>
-                        ))}
-                      </select>
-                      {p && (
+                    {it.kind === 'labor' ? (
+                      <div className="lg:col-span-5">
+                        <span className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
+                          Puna / montimi{' '}
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">
+                            Punë
+                          </span>
+                        </span>
+                        <input
+                          className={`${inputCls} mt-1`}
+                          value={it.name || ''}
+                          onChange={(e) => setItem(i, { name: e.target.value })}
+                          placeholder="p.sh. Montim kamere"
+                          maxLength={200}
+                        />
                         <input
                           className="mt-1.5 w-full rounded-lg border border-dashed border-slate-200 px-2.5 py-1.5 text-xs text-slate-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
                           value={it.description}
                           onChange={(e) => setItem(i, { description: e.target.value })}
-                          placeholder="Përshkrimi (auto-plotësohet, ndryshueshëm)"
+                          placeholder="Përshkrim (opsional)"
                           maxLength={500}
                         />
-                      )}
-                    </div>
+                      </div>
+                    ) : (
+                      <div className="lg:col-span-5">
+                        <span className="text-xs font-medium text-slate-500">Produkti *</span>
+                        <select
+                          className={`${inputCls} mt-1`}
+                          value={it.productId}
+                          onChange={(e) => onProductChange(i, e.target.value)}
+                        >
+                          <option value="">— Zgjidh produktin —</option>
+                          {products.map((pr) => (
+                            <option key={pr.id} value={pr.id}>
+                              {pr.name} {pr.model ? `(${pr.model})` : ''}
+                            </option>
+                          ))}
+                        </select>
+                        {p && (
+                          <input
+                            className="mt-1.5 w-full rounded-lg border border-dashed border-slate-200 px-2.5 py-1.5 text-xs text-slate-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                            value={it.description}
+                            onChange={(e) => setItem(i, { description: e.target.value })}
+                            placeholder="Përshkrimi (auto-plotësohet, ndryshueshëm)"
+                            maxLength={500}
+                          />
+                        )}
+                      </div>
+                    )}
                     <div className="lg:col-span-2">
                       <span className="text-xs font-medium text-slate-500">Modeli</span>
                       <div className="mt-1 px-1 py-2.5 text-sm font-mono text-slate-500">
-                        {p?.model || it.model || '—'}
+                        {it.kind === 'labor' ? 'Punë' : p?.model || it.model || '—'}
                       </div>
                     </div>
                     <div className="lg:col-span-1">
@@ -566,7 +671,8 @@ export default function OfferFormPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl bg-slate-50 p-4 space-y-2 text-sm">
+              <div className="space-y-3">
+                <div className="rounded-xl bg-slate-50 p-4 space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-slate-500">Nëntotali</span>
                   <span className="font-mono text-slate-800">{eur(totals.subtotal)}</span>
@@ -581,12 +687,46 @@ export default function OfferFormPage() {
                   </span>
                   <span className="font-mono text-slate-800">{eur(totals.tax)}</span>
                 </div>
-                <div className="flex justify-between border-t border-slate-200 pt-2 mt-1">
-                  <span className="font-semibold text-slate-900">Gjithsej</span>
-                  <span className="font-mono font-bold text-slate-900 text-base">
-                    {eur(totals.total)}
-                  </span>
+                  <div className="flex justify-between border-t border-slate-200 pt-2 mt-1">
+                    <span className="font-semibold text-slate-900">Gjithsej</span>
+                    <span className="font-mono font-bold text-slate-900 text-base">
+                      {eur(totals.total)}
+                    </span>
+                  </div>
                 </div>
+
+                {net > 0 && (
+                  <div className="rounded-xl bg-emerald-50 border border-emerald-100 p-4 space-y-1.5 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Kosto e blerjes</span>
+                      <span className="font-mono text-slate-700">{eur(cost)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Fitimi yt</span>
+                      <span
+                        className={`font-mono font-bold ${
+                          profit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                        }`}
+                      >
+                        {eur(profit)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Marzhi</span>
+                      <span
+                        className={`font-mono font-semibold ${
+                          profit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                        }`}
+                      >
+                        {marginPct}%
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 pt-1">
+                      Para TVSH-së, nga çmimet e blerjes te produktet. Puna (montimi) s&apos;ka
+                      kosto → tërë fitim.
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -666,7 +806,9 @@ export default function OfferFormPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {form.items
-                    .filter((it) => it.productId)
+                    .filter((it) =>
+                      it.kind === 'labor' ? String(it.name || '').trim() : it.productId
+                    )
                     .map((it, i) => {
                       const p = productMap.get(it.productId);
                       return (
@@ -674,6 +816,11 @@ export default function OfferFormPage() {
                           <td className="px-3 py-2">
                             <div className="font-medium text-slate-800">
                               {p?.name || it.name || '—'}
+                              {it.kind === 'labor' && (
+                                <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">
+                                  Punë
+                                </span>
+                              )}
                             </div>
                             {p?.model && (
                               <div className="text-xs text-slate-400 font-mono">{p.model}</div>

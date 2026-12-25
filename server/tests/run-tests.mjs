@@ -370,6 +370,95 @@ section('9. Rate-limit i hyrjes');
   ok(adminStill.statusCode === 200, 'admin-i nuk u bllokua nga provimet e ghost-it');
 }
 
+/* ----------9. Ofertat me punë (montim) + modelet ---------- */
+section('9. Ofertat me punë (montim)');
+{
+  // Ofertë mikse: produkt + montim pa produkt (rasti real: kamera + montim për copë)
+  const mixed = await app.inject({
+    method: 'POST',
+    url: '/api/offers',
+    headers: JSONH(token),
+    payload: {
+      clientId,
+      items: [
+        { kind: 'product', productId, quantity: 2, unitPrice: 100 },
+        { kind: 'labor', name: 'Montim kamere', quantity: 2, unitPrice: 25 },
+      ],
+    },
+  });
+  ok(mixed.statusCode === 201, 'ofertë me produkt + montim 201');
+  const mo = mixed.json().offer;
+  ok(mo.items.length === 2, '2 artikuj (produkt + punë)');
+  ok(mo.items[1].kind === 'labor' && mo.items[1].productId === null, 'puna ruhet pa produkt');
+  ok(mo.total === 250, 'totali 2×100 + 2×25 = 250');
+  ok(typeof mo.items[0].purchasePrice === 'number', 'produkti ruan çmimin e blerjes (për fitimin)');
+
+  // Punë pa emër → 400
+  const noName = await app.inject({
+    method: 'POST',
+    url: '/api/offers',
+    headers: JSONH(token),
+    payload: { clientId, items: [{ kind: 'labor', name: '  ', quantity: 1, unitPrice: 50 }] },
+  });
+  ok(noName.statusCode === 400, 'punë pa emër →400');
+
+  // Ofertë VETËM me punë (montim) → lejohet
+  const laborOnly = await app.inject({
+    method: 'POST',
+    url: '/api/offers',
+    headers: JSONH(token),
+    payload: {
+      clientId,
+      items: [{ kind: 'labor', name: 'Montim kamere', quantity: 4, unitPrice: 80 }],
+    },
+  });
+  ok(laborOnly.statusCode === 201 && laborOnly.json().offer.total === 320, 'ofertë vetëm me punë (4×80=320)');
+
+  // Montimi kthehet në faturë me emrin dhe sasinë e vet
+  const liId = laborOnly.json().offer.id;
+  const convLabor = await app.inject({
+    method: 'POST',
+    url: `/api/offers/${liId}/to-invoice`,
+    headers: JSONH(token),
+  });
+  ok(convLabor.statusCode === 201, 'oferta me punë → faturë201');
+  const liItems = convLabor.json().invoice.items;
+  ok(
+    liItems.length === 1 && liItems[0].name === 'Montim kamere' && liItems[0].qty === 4,
+    'puna kalon te fatura (emër + sasi)'
+  );
+
+  // Modeli (paketa) ruan edhe punën
+  const tpl = await app.inject({
+    method: 'POST',
+    url: '/api/offer-templates',
+    headers: JSONH(token),
+    payload: {
+      name: 'Paketë 4 kamera',
+      payload: {
+        items: [
+          { kind: 'product', productId, quantity: 4, unitPrice: 100 },
+          { kind: 'labor', name: 'Montim kamere', quantity: 4, unitPrice: 25 },
+        ],
+      },
+    },
+  });
+  ok(tpl.statusCode === 201, 'model me punë201');
+  const tid = tpl.json().template.id;
+  const tplGet = await app.inject({
+    method: 'GET',
+    url: `/api/offer-templates/${tid}`,
+    headers: H(token),
+  });
+  ok(tplGet.json().template.payload.items[1].kind === 'labor', 'modeli ruan llojin e punës');
+  const tplDel = await app.inject({
+    method: 'DELETE',
+    url: `/api/offer-templates/${tid}`,
+    headers: H(token),
+  });
+  ok(tplDel.statusCode === 200, 'modeli fshihet');
+}
+
 /* ---------- Përfundim ---------- */
 console.log(`\n${'='.repeat(46)}`);
 console.log(`Rezultati: ${passed} kaluan, ${failed} dështuan`);
