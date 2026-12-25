@@ -2,6 +2,28 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api.js';
 import Icon from '../../components/Icon.jsx';
+import { exportCsv, parseCsv, mapHeaders, csvTemplate, downloadText } from '../../utils/csv.js';
+
+/** Fjalori i kolonave CSV → fushat e produktit (import). */
+const PRODUCT_DICT = {
+  name: ['emri', 'name', 'emri i produktit'],
+  model: ['model'],
+  imei: ['imei', 'seri', 'serial', 'serial number', 'numër serie'],
+  category: ['kategoria', 'category'],
+  stockQuantity: ['stok', 'sasia', 'stock', 'stock quantity', 'sasia në stok'],
+  purchasePrice: ['blerje', 'çmimi i blerjes', 'purchase price', 'purchase'],
+  sellingPrice: ['shitje', 'çmimi i shitjes', 'selling price', 'selling'],
+  supplier: ['furnitor', 'supplier'],
+  notes: ['shënim', 'shënimet', 'notes', 'përshkrim', 'description'],
+};
+const PRODUCT_COLS = [
+  { key: 'name', label: 'Emri' },
+  { key: 'categoryName', label: 'Kategoria' },
+  { key: 'stockQuantity', label: 'Stok' },
+  { key: 'purchasePrice', label: 'Blerje' },
+  { key: 'sellingPrice', label: 'Shitje' },
+  { key: 'status', label: 'Statusi' },
+];
 
 /** ProductManager — listë me kërkim, filtra dhe renditje. */
 export default function ProductsPage() {
@@ -14,12 +36,90 @@ export default function ProductsPage() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Inventarizim (stocktake)
+  const [stockOpen, setStockOpen] = useState(false);
+  const [stockList, setStockList] = useState([]);
+  const [stockCounts, setStockCounts] = useState({});
+  const [stockBusy, setStockBusy] = useState(false);
+  // Import CSV
+  const [importOpen, setImportOpen] = useState(false);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importResult, setImportResult] = useState(null);
 
   useEffect(() => {
     api('/api/categories')
       .then((d) => setCategories(d.items))
       .catch(() => {});
   }, []);
+
+  const openStocktake = async () => {
+    setStockOpen(true);
+    setStockBusy(true);
+    try {
+      const d = await api('/api/products?per_page=200&sort=name');
+      setStockList(d.items);
+      setStockCounts(Object.fromEntries(d.items.map((p) => [p.id, String(p.stockQuantity)])));
+    } catch (e) {
+      setError(e.message);
+      setStockOpen(false);
+    } finally {
+      setStockBusy(false);
+    }
+  };
+
+  const saveStocktake = async () => {
+    setStockBusy(true);
+    try {
+      const counts = Object.entries(stockCounts).map(([productId, counted]) => ({
+        productId: Number(productId),
+        counted: Number(counted),
+      }));
+      await api('/api/products/stocktake', {
+        method: 'POST',
+        body: JSON.stringify({ counts }),
+      });
+      setStockOpen(false);
+      setReloadKey((k) => k + 1);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setStockBusy(false);
+    }
+  };
+
+  const onImportFile = async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setImportBusy(true);
+    setImportResult(null);
+    try {
+      const text = await f.text();
+      const { headers, rows } = parseCsv(text);
+      const map = mapHeaders(headers, PRODUCT_DICT);
+      const mapped = rows.map((r) => {
+        const out = {};
+        for (const [csvH, field] of Object.entries(map)) out[field] = r[csvH];
+        return out;
+      });
+      if (!mapped.length) {
+        setImportResult({ imported: 0, skipped: 0, errors: ["CSV s'ka rreshta të dhënash"] });
+        return;
+      }
+      const res = await api('/api/products/import', {
+        method: 'POST',
+        body: JSON.stringify({ rows: mapped }),
+      });
+      setImportResult(res);
+      setReloadKey((k) => k + 1);
+    } catch (err) {
+      setImportResult({ imported: 0, skipped: 0, errors: [err.message] });
+    } finally {
+      setImportBusy(false);
+      e.target.value = '';
+    }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -46,7 +146,7 @@ export default function ProductsPage() {
       alive = false;
       clearTimeout(timer);
     };
-  }, [search, category, status, sort]);
+  }, [search, category, status, sort, reloadKey]);
 
   const hasFilters = search || category || status;
 
@@ -67,7 +167,31 @@ export default function ProductsPage() {
             {loading ? 'Duke ngarkuar…' : `${total} produkt${total === 1 ? '' : 'e'} në sistem`}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={openStocktake}
+            className="inline-flex items-center gap-2 border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 font-medium rounded-lg px-4 py-2.5 text-sm transition justify-center"
+            title="Numërim real i stokut"
+          >
+            📋 Inventarizim
+          </button>
+          <button
+            onClick={() => {
+              setImportResult(null);
+              setImportOpen(true);
+            }}
+            className="inline-flex items-center gap-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-4 py-2.5 text-sm transition justify-center"
+            title="Importo produkte nga CSV"
+          >
+            ⬆️ Import
+          </button>
+          <button
+            onClick={() => exportCsv('produkte.csv', items, PRODUCT_COLS)}
+            className="inline-flex items-center gap-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-4 py-2.5 text-sm transition justify-center"
+            title="Eksporto listën e dukshme si CSV"
+          >
+            ⬇️ Eksport
+          </button>
           <Link
             to="/inventory/categories"
             className="inline-flex items-center gap-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-4 py-2.5 text-sm transition justify-center"
@@ -279,6 +403,156 @@ export default function ProductsPage() {
               <Icon name="plus" className="h-4 w-4" /> Produkt i ri
             </Link>
           )}
+        </div>
+      )}
+
+      {/* Inventarizim — numërim real i stokut */}
+      {stockOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/40 flex items-start justify-center p-4 pt-[8vh] overflow-y-auto"
+          onClick={() => !stockBusy && setStockOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <div className="font-semibold text-slate-900">📋 Inventarizim i stokut</div>
+                <div className="text-xs text-slate-500 mt-0.5">
+                  Shkruaj sasinë reale të numëruar për çdo produkt
+                </div>
+              </div>
+              <button
+                onClick={() => setStockOpen(false)}
+                className="text-slate-400 hover:text-slate-700 text-xl leading-none"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="max-h-[55vh] overflow-y-auto divide-y divide-slate-100">
+              {stockBusy && !stockList.length && (
+                <div className="py-10 text-center text-sm text-slate-400">Duke ngarkuar…</div>
+              )}
+              {stockList.map((p) => (
+                <div key={p.id} className="flex items-center gap-3 px-5 py-2.5">
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-medium text-slate-800 truncate">{p.name}</div>
+                    <div className="text-xs text-slate-400">Sistemi: {p.stockQuantity}</div>
+                  </div>
+                  <input
+                    type="number"
+                    min="0"
+                    value={stockCounts[p.id] ?? ''}
+                    onChange={(e) =>
+                      setStockCounts((c) => ({ ...c, [p.id]: e.target.value }))
+                    }
+                    className="w-24 px-2 py-1.5 border border-slate-300 rounded-lg text-sm text-right font-mono"
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="px-5 py-4 border-t border-slate-200 flex justify-end gap-2">
+              <button
+                onClick={() => setStockOpen(false)}
+                disabled={stockBusy}
+                className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50"
+              >
+                Anulo
+              </button>
+              <button
+                onClick={saveStocktake}
+                disabled={stockBusy}
+                className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-sm font-medium"
+              >
+                {stockBusy ? 'Duke ruajtur…' : 'Ruaj numërimin'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Import CSV i produkteve */}
+      {importOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/40 grid place-items-center p-4"
+          onClick={() => !importBusy && setImportOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div>
+              <div className="font-semibold text-slate-900">⬆️ Import produkte nga CSV</div>
+              <p className="text-xs text-slate-500 mt-1">
+                Kolonat e pranuara: Emri, Model, IMEI, Kategoria, Stok, Blerje, Shitje, Furnitor,
+                Shënim. Rreshtat me emër ekzistues (sipas IMEI) anashkalohen.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 items-center">
+              <label className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg px-4 py-2.5 text-sm cursor-pointer transition">
+                {importBusy ? 'Duke importuar…' : 'Zgjidh skedarin CSV'}
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  className="hidden"
+                  disabled={importBusy}
+                  onChange={onImportFile}
+                />
+              </label>
+              <button
+                onClick={() =>
+                  downloadText(
+                    'model-produkte.csv',
+                    csvTemplate([
+                      'Emri',
+                      'Model',
+                      'IMEI',
+                      'Kategoria',
+                      'Stok',
+                      'Blerje',
+                      'Shitje',
+                      'Furnitor',
+                      'Shënim',
+                    ])
+                  )
+                }
+                className="px-4 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50"
+              >
+                ⬇️ Shkarko modelin
+              </button>
+            </div>
+            {importResult && (
+              <div
+                className={`text-sm rounded-lg px-4 py-3 border ${
+                  importResult.errors?.length && !importResult.imported
+                    ? 'bg-rose-50 border-rose-100 text-rose-700'
+                    : 'bg-emerald-50 border-emerald-100 text-emerald-700'
+                }`}
+              >
+                <div className="font-medium">
+                  {importResult.imported} të importuar · {importResult.skipped} anashkaluar
+                  {importResult.errors?.length ? ` · ${importResult.errors.length} gabime` : ''}
+                </div>
+                {importResult.errors?.slice(0, 5).map((e, i) => (
+                  <div key={i} className="text-xs mt-1">
+                    • {e}
+                  </div>
+                ))}
+                {importResult.errors?.length > 5 && (
+                  <div className="text-xs mt-1">… dhe {importResult.errors.length - 5} të tjera</div>
+                )}
+              </div>
+            )}
+            <div className="flex justify-end">
+              <button
+                onClick={() => setImportOpen(false)}
+                className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50"
+              >
+                Mbyll
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

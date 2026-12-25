@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api.js';
 import Icon from '../../components/Icon.jsx';
+import { exportCsv } from '../../utils/csv.js';
 
 /** Moduli06 — Stafi: widget + listë + shtim i shpejtë. */
 
@@ -80,13 +81,29 @@ export default function StaffPage() {
           <h2 className="text-2xl font-bold text-slate-900">Stafi</h2>
           <p className="text-slate-500 mt-1">Moduli06 — ekipi dhe pagesat e tyre</p>
         </div>
-        <button
-          onClick={() => setShowForm((v) => !v)}
-          className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2.5 rounded-xl text-sm transition"
-        >
-          <Icon name={showForm ? 'x' : 'plus'} className="h-4 w-4" />
-          {showForm ? 'Mbyll' : 'Staf i ri'}
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={() =>
+              exportCsv('stafi.csv', items, [
+                { key: 'fullName', label: 'Emri' },
+                { key: 'phone', label: 'Telefon' },
+                { key: 'location', label: 'Vendndodhja' },
+                { key: 'role', label: 'Roli' },
+              ])
+            }
+            className="inline-flex items-center gap-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-4 py-2.5 rounded-xl text-sm transition"
+            title="Eksporto si CSV"
+          >
+            ⬇️ Eksport
+          </button>
+          <button
+            onClick={() => setShowForm((v) => !v)}
+            className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2.5 rounded-xl text-sm transition"
+          >
+            <Icon name={showForm ? 'x' : 'plus'} className="h-4 w-4" />
+            {showForm ? 'Mbyll' : 'Staf i ri'}
+          </button>
+        </div>
       </div>
 
       {/* Widget */}

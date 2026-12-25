@@ -26,6 +26,7 @@ const TYPE_LABELS = {
 
 const EMPTY_FORM = {
   name: '',
+  email: '',
   phones: [''],
   channels: [],
   address: '',
@@ -123,6 +124,10 @@ export default function ClientAddForm({ initial = null, onSave, onCancel, busy =
         return `Numri "${p}" nuk është i vlefshëm`;
       }
     }
+    const email = form.email.trim();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return 'Adresa e email-it nuk është e vlefshme';
+    }
     return '';
   }
 
@@ -137,6 +142,7 @@ export default function ClientAddForm({ initial = null, onSave, onCancel, busy =
     try {
       await onSave({
         ...form,
+        email: form.email.trim(),
         phones: form.phones.map((p) => p.trim()).filter(Boolean),
       });
     } catch (e) {
@@ -213,6 +219,22 @@ export default function ClientAddForm({ initial = null, onSave, onCancel, busy =
           >
             <Icon name="plus" className="h-4 w-4" /> Shto numër tjetër
           </button>
+        </div>
+
+        {/* Email — për dërgimin e faturave (M011) */}
+        <div>
+          <FieldLabel>Email</FieldLabel>
+          <input
+            className={inputCls}
+            type="email"
+            value={form.email}
+            onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+            placeholder="klienti@example.com"
+            maxLength={120}
+          />
+          <p className="text-xs text-slate-400 mt-1">
+            Përdoret për të dërguar faturat me email (opsionale).
+          </p>
         </div>
 
         {/* Kanale kontakti */}

@@ -1,5 +1,5 @@
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useState, useRef } from 'react';
 import { useAuth } from '../auth.jsx';
 import { MODULES } from '../modules.js';
 import { api } from '../api.js';
@@ -110,7 +110,9 @@ export default function AppLayout() {
   const [updateError, setUpdateError] = useState(null);
   const [updateDismissed, setUpdateDismissed] = useState(false);
 
-  // Statusi i serverit — poll çdo 20 sekonda
+  // Statusi i serverit — poll çdo20 sekonda + ndryshimet e të dhënave (dataVersion)
+  const [dataNotice, setDataNotice] = useState(false);
+  const lastDataVersion = useRef(null);
   useEffect(() => {
     let alive = true;
     const ping = () =>
@@ -119,6 +121,13 @@ export default function AppLayout() {
           if (!alive) return;
           setOnline(true);
           setServerVersion(d.version);
+          const v = Number(d.dataVersion) || 0;
+          if (lastDataVersion.current === null) {
+            lastDataVersion.current = v;
+          } else if (v !== lastDataVersion.current) {
+            lastDataVersion.current = v;
+            setDataNotice(true); // dikush tjetër ndryshoi të dhënat → njoftim
+          }
         })
         .catch(() => alive && setOnline(false));
     ping();
@@ -144,9 +153,27 @@ export default function AppLayout() {
     };
   }, []);
 
+  // Progresi i shkarkimit gjatë instalimit (poll sa herë "installing")
+  const [dlProgress, setDlProgress] = useState(null);
+  useEffect(() => {
+    if (updatePhase !== 'installing') return;
+    let alive = true;
+    const tick = () =>
+      api('/api/system/update/progress')
+        .then((d) => alive && setDlProgress(d))
+        .catch(() => {});
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [updatePhase]);
+
   const installUpdate = async () => {
     setUpdatePhase('installing');
     setUpdateError(null);
+    setDlProgress(null);
     try {
       await api('/api/system/update/install', { method: 'POST' });
       // Instaluesi niset pas ~0.6s dhe ndalon serverin — dritara e re hapet vetë.
@@ -154,6 +181,81 @@ export default function AppLayout() {
       setUpdatePhase('error');
       setUpdateError(e.message);
     }
+  };
+
+  /* ---------- Kërkimi global (Ctrl+K) ---------- */
+  const navigate = useNavigate();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQ, setSearchQ] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [searchBusy, setSearchBusy] = useState(false);
+  const searchInputRef = useRef(null);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+      }
+      if (e.key === 'Escape') setSearchOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    if (searchOpen) {
+      setSearchQ('');
+      setSearchResults([]);
+      setTimeout(() => searchInputRef.current?.focus(), 30);
+    }
+  }, [searchOpen]);
+
+  useEffect(() => {
+    const q = searchQ.trim();
+    if (q.length < 2) {
+      setSearchResults([]);
+      return;
+    }
+    let alive = true;
+    setSearchBusy(true);
+    const t = setTimeout(() => {
+      Promise.all([
+        api(`/api/clients?search=${encodeURIComponent(q)}&per_page=4`).catch(() => null),
+        api(`/api/products?search=${encodeURIComponent(q)}&per_page=4`).catch(() => null),
+        api(`/api/invoices?search=${encodeURIComponent(q)}&per_page=4`).catch(() => null),
+        api(`/api/offers?search=${encodeURIComponent(q)}&per_page=4`).catch(() => null),
+      ])
+        .then(([c, p, i, o]) => {
+          if (!alive) return;
+          const out = [];
+          for (const x of c?.items || [])
+            out.push({ type: 'Klient', label: x.name, sub: x.phones?.[0] || '', to: `/clients/${x.id}` });
+          for (const x of p?.items || [])
+            out.push({
+              type: 'Produkt',
+              label: x.name,
+              sub: x.model || x.imei || x.serialNumber || '',
+              to: `/inventory/products/${x.id}`,
+            });
+          for (const x of i?.items || [])
+            out.push({ type: 'Faturë', label: x.number || x.invoiceNumber, sub: x.clientName || '', to: `/invoices/${x.id}` });
+          for (const x of o?.items || [])
+            out.push({ type: 'Ofertë', label: x.offerNumber, sub: x.clientName || '', to: `/offers/${x.id}` });
+          setSearchResults(out.slice(0, 10));
+          setSearchBusy(false);
+        })
+        .catch(() => alive && setSearchBusy(false));
+    }, 250);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [searchQ]);
+
+  const goResult = (r) => {
+    setSearchOpen(false);
+    navigate(r.to);
   };
 
   useEffect(() => {
@@ -264,7 +366,13 @@ export default function AppLayout() {
                 className="inline-flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-medium px-3 py-1.5 rounded-lg transition"
               >
                 {updatePhase === 'installing'
-                  ? '⏳ Duke u instaluar… programi do të hapet vetë'
+                  ? dlProgress?.state === 'downloading' && dlProgress.total > 0
+                    ? `⏳ Duke shkarkuar… ${Math.round(
+                        (dlProgress.received / dlProgress.total) * 100
+                      )}%`
+                    : dlProgress?.state === 'installing'
+                      ? '📦 Duke instaluar… programi do të hapet vetë'
+                      : '⏳ Duke përgatitur…'
                   : '⬇️ Instalo me një klik'}
               </button>
               {updatePhase === 'error' && (
@@ -304,6 +412,91 @@ export default function AppLayout() {
           </NavLink>
         ))}
       </nav>
+
+      {/* Njoftim: të dhënat u ndryshuan nga përdorues tjerë (realtime) */}
+      {dataNotice && (
+        <div className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-3">
+          <span>🔄 Të dhënat u ndryshuan në server</span>
+          <button
+            onClick={() => window.location.reload()}
+            className="bg-indigo-500 hover:bg-indigo-400 px-2.5 py-1 rounded-lg font-medium"
+          >
+            Rifresko
+          </button>
+          <button
+            onClick={() => setDataNotice(false)}
+            className="text-slate-400 hover:text-white"
+            title="Mbyll"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* Kërkimi global — Ctrl+K */}
+      {searchOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/40 flex items-start justify-center pt-[12vh] px-4"
+          onClick={() => setSearchOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2 px-4 border-b border-slate-200">
+              <Icon name="search" className="h-5 w-5 text-slate-400" />
+              <input
+                ref={searchInputRef}
+                value={searchQ}
+                onChange={(e) => setSearchQ(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && searchResults[0]) goResult(searchResults[0]);
+                }}
+                placeholder="Kërko klient, produkt, faturë, ofertë…"
+                className="flex-1 py-3.5 text-[15px] outline-none placeholder:text-slate-400"
+              />
+              <kbd className="text-[10px] text-slate-400 border border-slate-200 rounded px-1.5 py-0.5">
+                ESC
+              </kbd>
+            </div>
+            <div className="max-h-72 overflow-y-auto">
+              {searchQ.trim().length < 2 && (
+                <div className="px-4 py-6 text-sm text-slate-400 text-center">
+                  Shkruaj të paktën2 karaktere për të kërkuar
+                </div>
+              )}
+              {searchQ.trim().length >= 2 && searchBusy && !searchResults.length && (
+                <div className="px-4 py-6 text-sm text-slate-400 text-center">Duke kërkuar…</div>
+              )}
+              {searchQ.trim().length >= 2 && !searchBusy && !searchResults.length && (
+                <div className="px-4 py-6 text-sm text-slate-400 text-center">Asgjë nuk u gjet</div>
+              )}
+              {searchResults.map((r, idx) => (
+                <button
+                  key={`${r.type}-${r.to}`}
+                  onClick={() => goResult(r)}
+                  className={`w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-indigo-50 transition ${
+                    idx === 0 ? 'bg-slate-50' : ''
+                  }`}
+                >
+                  <span className="text-[10px] font-bold uppercase tracking-wide text-indigo-600 bg-indigo-100 px-2 py-1 rounded">
+                    {r.type}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-slate-800 truncate">{r.label}</span>
+                    {r.sub && <span className="block text-xs text-slate-500 truncate">{r.sub}</span>}
+                  </span>
+                  <span className="text-slate-300">↵</span>
+                </button>
+              ))}
+            </div>
+            <div className="px-4 py-2 border-t border-slate-100 text-[11px] text-slate-400 flex gap-4">
+              <span>Ctrl+K = kërkim</span>
+              <span>Enter = hap të parin</span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

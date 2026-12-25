@@ -7,12 +7,18 @@ import { api } from '../api.js';
  * Kryefaqja — e thjeshtë me qëllim:
  * butona të mëdhenj për veprimet kryesore + numrat bazë + adresa e telefonit.
  */
+const MONTHS_SQ = ['Jan', 'Shk', 'Mar', 'Pri', 'Maj', 'Qer', 'Kor', 'Gsh', 'Sht', 'Tet', 'Nën', 'Dhj'];
+
 export default function DashboardPage() {
   const { user } = useAuth();
   const [net, setNet] = useState(null);
   const [clientCount, setClientCount] = useState(0);
   const [productCount, setProductCount] = useState(0);
   const [notifications, setNotifications] = useState([]);
+  const [expenseMonths, setExpenseMonths] = useState(null);
+  const [notifPerm, setNotifPerm] = useState(
+    typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'
+  );
 
   useEffect(() => {
     api('/api/system/network')
@@ -24,10 +30,42 @@ export default function DashboardPage() {
     api('/api/products?per_page=1')
       .then((d) => setProductCount(d.total))
       .catch(() => {});
+    api('/api/expenses/summary')
+      .then((d) => setExpenseMonths(d.last6Months || []))
+      .catch(() => {});
     api('/api/notifications')
-      .then((d) => setNotifications(d.items || []))
+      .then((d) => {
+        const items = d.items || [];
+        setNotifications(items);
+        // Njoftime desktop (M016) — vetëm kur lejohet dhe kur ka të reja
+        try {
+          const prev = Number(localStorage.getItem('likasys.notifCount') || 0);
+          if (
+            items.length > prev &&
+            typeof Notification !== 'undefined' &&
+            Notification.permission === 'granted'
+          ) {
+            new Notification('LIKAsys 🔔', {
+              body: items[0]?.text || `Ke ${items.length} njoftime`,
+            });
+          }
+          localStorage.setItem('likasys.notifCount', String(items.length));
+        } catch {
+          /* shfletues pa Notification */
+        }
+      })
       .catch(() => {});
   }, []);
+
+  const enableNotifications = async () => {
+    if (typeof Notification === 'undefined') return;
+    try {
+      const p = await Notification.requestPermission();
+      setNotifPerm(p);
+    } catch {
+      /* refuzuar */
+    }
+  };
 
   const dateStr = new Date().toLocaleDateString('sq-AL', {
     weekday: 'long',
@@ -84,14 +122,60 @@ export default function DashboardPage() {
         </Link>
       </div>
 
+      {/* Grafiku i shpenzimeve —6 muajt e fundit (barra të thjeshta) */}
+      {expenseMonths && expenseMonths.length > 0 && (
+        <div className="rounded-2xl bg-white border border-slate-200 p-5">
+          <div className="flex items-center justify-between mb-1">
+            <div className="font-semibold text-slate-900">📈 Shpenzimet —6 muajt e fundit</div>
+            <Link to="/expenses" className="text-xs text-indigo-600 font-medium hover:underline">
+              Shpenzimet →
+            </Link>
+          </div>
+          <div className="flex items-end gap-2 sm:gap-3 h-36 mt-4">
+            {(() => {
+              const max = Math.max(...expenseMonths.map((m) => m.total), 1);
+              return expenseMonths.map((m) => {
+                const h = Math.max(6, Math.round((m.total / max) * 100));
+                const monthIdx = Number(m.ym.slice(5, 7)) - 1;
+                return (
+                  <div key={m.ym} className="flex-1 flex flex-col items-center gap-1 min-w-0">
+                    <div className="text-[10px] font-medium text-slate-600 truncate max-w-full">
+                      {m.total > 0 ? `${Math.round(m.total)}€` : ''}
+                    </div>
+                    <div className="w-full h-24 flex items-end">
+                      <div
+                        title={`${m.ym}: ${m.total} €`}
+                        className="w-full rounded-t-md bg-indigo-500 hover:bg-indigo-600 transition"
+                        style={{ height: `${h}%` }}
+                      />
+                    </div>
+                    <div className="text-[10px] text-slate-400">{MONTHS_SQ[monthIdx]}</div>
+                  </div>
+                );
+              });
+            })()}
+          </div>
+        </div>
+      )}
+
       {/* Njoftimet e mençura (moduli08) */}
-      {notifications.length > 0 && (
+      {(notifications.length > 0 || notifPerm === 'default') && (
         <div className="rounded-2xl bg-white border border-slate-200 p-5">
           <div className="flex items-center justify-between mb-3">
             <div className="font-semibold text-slate-900">🔔 Njoftimet</div>
-            <Link to="/calendar" className="text-xs text-indigo-600 font-medium hover:underline">
-              Shiko kalendarin →
-            </Link>
+            <div className="flex items-center gap-3">
+              {notifPerm === 'default' && (
+                <button
+                  onClick={enableNotifications}
+                  className="text-xs text-indigo-600 font-medium hover:underline"
+                >
+                  Aktivizo njoftimet e telefonit/kompjuterit
+                </button>
+              )}
+              <Link to="/calendar" className="text-xs text-indigo-600 font-medium hover:underline">
+                Shiko kalendarin →
+              </Link>
+            </div>
           </div>
           <ul className="space-y-1.5">
             {notifications.slice(0, 5).map((n, i) => (

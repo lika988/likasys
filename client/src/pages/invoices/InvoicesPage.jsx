@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api.js';
 import Icon from '../../components/Icon.jsx';
+import { exportCsv } from '../../utils/csv.js';
 
 /** Moduli04 — Lista e faturave: kërkim, filtra statusi, shlyerje, shiko/printo. */
 
@@ -81,12 +82,29 @@ export default function InvoicesPage() {
           <h2 className="text-2xl font-bold text-slate-900">Faturat</h2>
           <p className="text-slate-500 mt-1">Moduli04 — faturim i shpejtë stil POS</p>
         </div>
-        <Link
-          to="/invoices/new"
-          className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2.5 rounded-xl text-sm transition"
-        >
-          <Icon name="plus" className="h-4 w-4" /> Faturë e re
-        </Link>
+        <div className="flex gap-2">
+          <button
+            onClick={() =>
+              exportCsv('faturat.csv', items, [
+                { key: 'number', label: 'Numri' },
+                { key: 'clientName', label: 'Klienti' },
+                { key: 'total', label: 'Totali' },
+                { key: 'status', label: 'Statusi' },
+                { key: 'createdAt', label: 'Data' },
+              ])
+            }
+            className="inline-flex items-center gap-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-4 py-2.5 rounded-xl text-sm transition"
+            title="Eksporto si CSV"
+          >
+            ⬇️ Eksport
+          </button>
+          <Link
+            to="/invoices/new"
+            className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2.5 rounded-xl text-sm transition"
+          >
+            <Icon name="plus" className="h-4 w-4" /> Faturë e re
+          </Link>
+        </div>
       </div>
 
       {msg && (

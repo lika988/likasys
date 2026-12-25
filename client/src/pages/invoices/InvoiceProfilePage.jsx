@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import QRCode from 'qrcode';
 import { api } from '../../api.js';
 import Icon from '../../components/Icon.jsx';
+import { exportCsv } from '../../utils/csv.js';
 
 /** Moduli04 — Profili i faturës + fleta e printimit (A4). */
 
@@ -20,6 +22,47 @@ export default function InvoiceProfilePage() {
   const [biz, setBiz] = useState({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // QR — portali publik i faturës (pa hyrje)
+  const [qrOpen, setQrOpen] = useState(false);
+  const [qrImg, setQrImg] = useState('');
+  const [qrLink, setQrLink] = useState('');
+  // Kredinotë (kthim i artikujve nga fatura e paguar)
+  const [creditOpen, setCreditOpen] = useState(false);
+  const [creditQtys, setCreditQtys] = useState([]);
+  const [creditBusy, setCreditBusy] = useState(false);
+
+  async function openQr() {
+    setQrOpen(true);
+    setQrImg('');
+    try {
+      const d = await api(`/api/invoices/${id}/qr-token`, { method: 'POST' });
+      const url = `${window.location.origin}/p/invoice/${d.token}`;
+      setQrLink(url);
+      const img = await QRCode.toDataURL(url, { width: 220, margin: 1 });
+      setQrImg(img);
+    } catch (e) {
+      setError(e.message);
+      setQrOpen(false);
+    }
+  }
+
+  function submitCredit() {
+    const items = creditQtys
+      .map((q, index) => ({ index, qty: Number(q) || 0 }))
+      .filter((x) => x.qty > 0);
+    if (!items.length) return;
+    setCreditBusy(true);
+    api(`/api/invoices/${id}/credit`, {
+      method: 'POST',
+      body: JSON.stringify({ items }),
+    })
+      .then(() => {
+        setCreditOpen(false);
+        load();
+      })
+      .catch((e) => setError(e.message))
+      .finally(() => setCreditBusy(false));
+  }
 
   async function load() {
     try {
@@ -108,6 +151,11 @@ export default function InvoiceProfilePage() {
             >
               {STATUS_LABEL[inv.status]}
             </span>
+            {inv.kind === 'credit' && (
+              <span className="px-2 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-700">
+                ↩️ Kthim
+              </span>
+            )}
           </div>
           <p className="text-slate-500 mt-0.5 text-sm">
             {inv.clientName || 'Klienti rrugës'} · {String(inv.createdAt).slice(0, 16)}
@@ -119,6 +167,58 @@ export default function InvoiceProfilePage() {
         >
           🖨 Printoj / PDF
         </button>
+        <button
+          onClick={openQr}
+          className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition"
+          title="QR për klientin — hap faturën pa hyrje"
+        >
+          🔗 QR
+        </button>
+        {inv.clientEmail && (
+          <a
+            href={`mailto:${encodeURIComponent(inv.clientEmail)}?subject=${encodeURIComponent(
+              `Faturë ${inv.number}`
+            )}&body=${encodeURIComponent(
+              `Përshëndetje,\n\nFaturës ${inv.number} me vlerë ${Number(inv.total).toFixed(
+                2
+              )} €.\n\nMe respekt,\n${biz['business.name'] || 'Biznesi'}`
+            )}`}
+            className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition"
+            title={`Dërgo me email te ${inv.clientEmail}`}
+          >
+            📨 Email
+          </a>
+        )}
+        <button
+          onClick={() =>
+            exportCsv(
+              `fatura-${inv.number}.csv`,
+              (inv.items || []).map((it, i) => ({
+                nr: i + 1,
+                artikull: it.name,
+                sasia: it.qty,
+                cmimi: it.price,
+                totali: (it.price * it.qty).toFixed(2),
+              }))
+            )
+          }
+          className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition"
+          title="Eksporto artikujt si CSV"
+        >
+          ⬇️ CSV
+        </button>
+        {inv.status === 'paid' && (inv.kind || 'invoice') === 'invoice' && !inv.parentId && (
+          <button
+            onClick={() => {
+              setCreditQtys((inv.items || []).map(() => 0));
+              setCreditOpen(true);
+            }}
+            className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition"
+            title="Kthej artikujt nga kjo faturë"
+          >
+            ↩️ Kredinotë
+          </button>
+        )}
         {inv.status === 'issued' && (
           <button
             onClick={markPaid}
@@ -151,7 +251,15 @@ export default function InvoiceProfilePage() {
       <div className="print-sheet bg-white rounded-2xl border border-slate-200 p-6 max-w-3xl mx-auto">
         {/* Koka e biznesit */}
         <div className="flex items-start justify-between gap-4 border-b-2 border-slate-900 pb-4">
-          <div>
+          <div className="flex items-start gap-3">
+            {biz['business.logoDataUrl'] && (
+              <img
+                src={biz['business.logoDataUrl']}
+                alt=""
+                className="w-14 h-14 object-contain rounded-lg shrink-0"
+              />
+            )}
+            <div>
             <div className="text-lg font-bold text-slate-900">
               {biz['business.name'] || 'LIKAsys'}
             </div>
@@ -165,6 +273,7 @@ export default function InvoiceProfilePage() {
                 </div>
               )}
               {biz['business.taxId'] && <div>Nr. fiskal: {biz['business.taxId']}</div>}
+            </div>
             </div>
           </div>
           <div className="text-right">
@@ -270,6 +379,112 @@ export default function InvoiceProfilePage() {
           Gjeneruar me LIKAsys · {printDate}
         </div>
       </div>
+
+      {/* QR — portali publik i faturës */}
+      {qrOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/40 grid place-items-center p-4 no-print"
+          onClick={() => setQrOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl p-6 w-full max-w-sm text-center space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="font-semibold text-slate-900">QR për faturën {inv.number}</div>
+            {qrImg ? (
+              <img src={qrImg} alt="QR" className="mx-auto rounded-lg" />
+            ) : (
+              <div className="py-10 text-slate-400 text-sm">Duke gjeneruar…</div>
+            )}
+            <p className="text-xs text-slate-500">
+              Klienti e skanon dhe sheh faturën në telefon — pa hyrje në sistem.
+            </p>
+            <div className="flex gap-2 justify-center">
+              <button
+                onClick={() => navigator.clipboard?.writeText(qrLink)}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium"
+              >
+                Kopjo lidhjen
+              </button>
+              <button
+                onClick={() => setQrOpen(false)}
+                className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50"
+              >
+                Mbyll
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Kredinotë — kthim artikujsh nga fatura e paguar */}
+      {creditOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/40 grid place-items-center p-4 no-print"
+          onClick={() => !creditBusy && setCreditOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl p-6 w-full max-w-lg space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div>
+              <div className="font-semibold text-slate-900">↩️ Kredinotë — kthim artikujsh</div>
+              <p className="text-xs text-slate-500 mt-1">
+                Zgjidh sasitë për kthim. Stoki rikthehet dhe krijohet një faturë kthimi.
+              </p>
+            </div>
+            <ul className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
+              {(inv.items || []).map((it, i) => (
+                <li key={i} className="flex items-center gap-3 py-2.5">
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-medium text-slate-800 truncate">{it.name}</div>
+                    <div className="text-xs text-slate-500">
+                      {it.qty} × {it.price.toFixed(2)} €
+                    </div>
+                  </div>
+                  <input
+                    type="number"
+                    min="0"
+                    max={it.qty}
+                    value={creditQtys[i] ?? 0}
+                    onChange={(e) => {
+                      const v = Math.max(0, Math.min(it.qty, Number(e.target.value) || 0));
+                      setCreditQtys((arr) => arr.map((x, idx) => (idx === i ? v : x)));
+                    }}
+                    className="w-20 px-2 py-1.5 border border-slate-300 rounded-lg text-sm text-right"
+                  />
+                </li>
+              ))}
+            </ul>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-slate-500">Vlera e kthimit</span>
+              <span className="font-bold text-slate-900">
+                {(inv.items || []).reduce(
+                  (s, it, i) => s + it.price * (creditQtys[i] || 0),
+                  0
+                ).toFixed(2)}{' '}
+                €
+              </span>
+            </div>
+            <div className="flex gap-2 justify-end">
+              <button
+                onClick={() => setCreditOpen(false)}
+                disabled={creditBusy}
+                className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50"
+              >
+                Anulo
+              </button>
+              <button
+                onClick={submitCredit}
+                disabled={creditBusy || !creditQtys.some((q) => q > 0)}
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-medium"
+              >
+                {creditBusy ? 'Duke kryer…' : 'Kthej artikujt'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

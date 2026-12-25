@@ -1,5 +1,6 @@
-import { db } from '../db.js';
+import { db, getSetting } from '../db.js';
 import { authenticate } from '../auth.js';
+import crypto from 'node:crypto';
 
 /**
  * Moduli04 — Faturat · POS (InvoiceWorkspace).
@@ -7,9 +8,10 @@ import { authenticate } from '../auth.js';
  * Kur fatura paguhet: zbritet automatikisht stoki i produkteve.
  */
 
-const SELECT = `
+export const SELECT = `
   SELECT i.*, c.name AS client_name,
-         json_extract(c.phones, '$[0]') AS client_phone
+         json_extract(c.phones, '$[0]') AS client_phone,
+         c.email AS client_email
   FROM invoices i
   LEFT JOIN clients c ON c.id = i.client_id
 `;
@@ -17,7 +19,7 @@ const SELECT = `
 const PAY_METHODS = ['cash', 'card', 'mobile', 'split'];
 const STATUSES = ['draft', 'issued', 'paid'];
 
-function publicInvoice(row) {
+export function publicInvoice(row) {
   let items = [];
   try {
     items = JSON.parse(row.items || '[]');
@@ -30,6 +32,7 @@ function publicInvoice(row) {
     clientId: row.client_id,
     clientName: row.client_name || null,
     clientPhone: row.client_phone || null,
+    clientEmail: row.client_email || null,
     items,
     subtotal: row.subtotal,
     discount: row.discount,
@@ -40,6 +43,8 @@ function publicInvoice(row) {
     amountPaid: row.amount_paid,
     changeDue: row.change_due,
     status: row.status,
+    kind: row.kind || 'invoice',
+    parentId: row.parent_id ?? null,
     notes: row.notes,
     createdBy: row.created_by,
     createdAt: row.created_at,
@@ -47,25 +52,45 @@ function publicInvoice(row) {
   };
 }
 
-/** Numri i faturës: INV-AAAAMMDD-### (renditje ditore). */
-function nextInvoiceNumber() {
+/**
+ * Numri i faturës — sipas formës te Cilësimet (defaults.invoiceFormat),
+ * p.sh. "INV-mm-dd-yy-###" → INV-24-12-26-001. Nëse forma mungon ose s'ka
+ * "###", përdoret INV-AAAAMMDD-###.
+ */
+export function nextInvoiceNumber() {
   const d = new Date();
-  const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(
-    d.getDate()
-  ).padStart(2, '0')}`;
-  const prefix = `INV-${ymd}-`;
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yy = String(d.getFullYear()).slice(-2);
+  const yyyy = d.getFullYear();
+  const subDate = (s) =>
+    s.replace(/yyyy/g, String(yyyy)).replace(/mm/g, mm).replace(/dd/g, dd).replace(/yy/g, yy);
+
+  const fmt = String(getSetting('defaults.invoiceFormat', '') || '').trim();
+  const hash = fmt && fmt.length <= 40 ? fmt.match(/#+/) : null;
+  let before;
+  let after;
+  let seqLen;
+  if (hash) {
+    seqLen = hash[0].length;
+    before = subDate(fmt.slice(0, hash.index));
+    after = subDate(fmt.slice(hash.index + hash[0].length));
+  } else {
+    seqLen = 3;
+    before = `INV-${yyyy}${mm}${dd}-`;
+    after = '';
+  }
+
   const row = db
-    .prepare(
-      `SELECT COUNT(*) AS c FROM invoices WHERE invoice_number LIKE ?`
-    )
-    .get(`${prefix}%`);
+    .prepare('SELECT COUNT(*) AS c FROM invoices WHERE invoice_number LIKE ?')
+    .get(`${before}%`);
   for (let n = row.c + 1; n < row.c + 1000; n++) {
-    const num = `${prefix}${String(n).padStart(3, '0')}`;
+    const num = `${before}${String(n).padStart(seqLen, '0')}${after}`;
     if (!db.prepare('SELECT 1 FROM invoices WHERE invoice_number = ?').get(num)) {
       return num;
     }
   }
-  return `${prefix}${Date.now()}`;
+  return `${before}${Date.now()}${after}`;
 }
 
 /** Llogarit totalet nga artikujt (validimi bazë). */
@@ -342,5 +367,99 @@ export default async function invoiceRoutes(app) {
     }
     db.prepare('DELETE FROM invoices WHERE id = ?').run(id);
     return { ok: true };
+  });
+
+  /* ---------- QR i faturës (portali publik) ---------- */
+  app.post('/api/invoices/:id/qr-token', async (req, reply) => {
+    const id = Number(req.params.id);
+    const row = db.prepare('SELECT * FROM invoices WHERE id = ?').get(id);
+    if (!row) return reply.code(404).send({ error: 'Fatura nuk u gjet' });
+    let token = row.qr_token;
+    if (!token) {
+      token = crypto.randomBytes(24).toString('hex');
+      db.prepare('UPDATE invoices SET qr_token = ? WHERE id = ?').run(token, id);
+    }
+    return { token };
+  });
+
+  /* ---------- Kredinota (kthim fature) ---------- */
+  // Kthen artikujt e zgjedhur në stok dhe krijon një faturë "kind=credit"
+  // me totalet negative të paraqitura si rikthim (vlera pozitive, shenjë −).
+  app.post('/api/invoices/:id/credit', async (req, reply) => {
+    const id = Number(req.params.id);
+    const row = db.prepare('SELECT * FROM invoices WHERE id = ?').get(id);
+    if (!row) return reply.code(404).send({ error: 'Fatura nuk u gjet' });
+    if (row.kind !== 'invoice' || row.status !== 'paid') {
+      return reply.code(400).send({ error: 'Kredinota bëhet vetëm mbi fatura të paguara' });
+    }
+    if (
+      db.prepare('SELECT 1 FROM invoices WHERE parent_id = ?').get(id)
+    ) {
+      return reply.code(400).send({ error: 'Kjo faturë tashmë ka kthim' });
+    }
+
+    let original = [];
+    try {
+      original = JSON.parse(row.items || '[]');
+    } catch {
+      original = [];
+    }
+    const wanted = Array.isArray(req.body?.items) ? req.body.items : null;
+    // Zgjidhja: [{index, qty}] ose e tëra nëse s'ka specifikim
+    const lines = (
+      wanted ||
+      original.map((it, i) => ({ index: i, qty: it.qty }))
+    )
+      .map((w) => {
+        const src = original[Number(w.index)];
+        if (!src) return null;
+        const qty = Math.min(Math.max(Number(w.qty) || 0, 1), src.qty);
+        return { product_id: src.product_id, name: src.name, price: src.price, qty };
+      })
+      .filter(Boolean);
+    if (lines.length === 0) {
+      return reply.code(400).send({ error: 'Zgjidh artikujt për kthim' });
+    }
+
+    const total = lines.reduce((s, it) => s + it.price * it.qty, 0);
+    const number = nextInvoiceNumber();
+    const info = db
+      .prepare(
+        `INSERT INTO invoices
+           (invoice_number, client_id, items, subtotal, discount, tax_rate,
+            tax_amount, total, payment_method, amount_paid, change_due,
+            status, notes, created_by, paid_at, kind, parent_id)
+         VALUES (?, ?, ?, ?, 0, ?, ?, ?, 'cash', ?, 0, 'paid', ?, ?, ?, 'credit', ?)`
+      )
+      .run(
+        number,
+        row.client_id,
+        JSON.stringify(lines),
+        total,
+        row.tax_rate,
+        0, // kredinota = vlera e rikthyer pa TVSH shtesë
+        total,
+        total,
+        `Kthim nga fatura ${row.invoice_number}`,
+        req.user.username,
+        new Date().toISOString(),
+        id
+      );
+
+    // Rikthim stoki
+    const stmt = db.prepare(
+      `UPDATE products SET stock_quantity = stock_quantity + ?,
+         updated_at = datetime('now') WHERE id = ?`
+    );
+    const tx = db.transaction((list) => {
+      for (const it of list) {
+        if (it.product_id) stmt.run(it.qty, it.product_id);
+      }
+    });
+    tx(lines);
+
+    const fresh = db.prepare(`${SELECT} WHERE i.id = ?`).get(info.lastInsertRowid);
+    app.log.info(`Kredinota ${number} për faturën ${row.invoice_number}`);
+    return reply.code(201).send({ invoice: publicInvoice(fresh) });
   });
 }

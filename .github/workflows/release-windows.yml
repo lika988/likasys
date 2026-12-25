@@ -42,6 +42,11 @@ jobs:
         # nevojshëm dhe dështon pa mjete të veçanta.
         run: npm --prefix server ci --ignore-scripts
 
+      - name: Testet e serverit (M03)
+        shell: bash
+        # Teste pa rrjet: app.inject() — nëse dështojnë, ndërtimi ndalet.
+        run: node server/tests/run-tests.mjs
+
       - name: Varazat e desktop-it (Electron + electron-builder)
         shell: bash
         run: npm --prefix desktop ci

@@ -17,11 +17,8 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# LIKAsys runtime data (databazë & sekrete)
-server/data/*.db
-server/data/*.db-wal
-server/data/*.db-shm
-server/data/jwt-secret
+# LIKAsys runtime data (databazë, backups & sekrete — kurrë në git)
+server/data/
 
 # Editor
 .vscode/
