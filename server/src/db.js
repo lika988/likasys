@@ -313,6 +313,40 @@ CREATE TABLE IF NOT EXISTS audit_log (
   status     INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Furnitorët (moduli 02b — Furnitorët X + historia e çmimeve të blerjes)
+CREATE TABLE IF NOT EXISTS suppliers (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  name        TEXT    NOT NULL,
+  phone       TEXT    NOT NULL DEFAULT '',
+  email       TEXT    NOT NULL DEFAULT '',
+  address     TEXT    NOT NULL DEFAULT '',
+  note        TEXT    NOT NULL DEFAULT '',
+  status      TEXT    NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+  updated_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_suppliers_name ON suppliers (name COLLATE NOCASE);
+
+CREATE TABLE IF NOT EXISTS supplier_purchases (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  supplier_id   INTEGER NOT NULL REFERENCES suppliers(id) ON DELETE CASCADE,
+  batch         TEXT    NOT NULL,
+  product_id    INTEGER REFERENCES products(id) ON DELETE SET NULL,
+  product_name  TEXT    NOT NULL DEFAULT '',
+  quantity      INTEGER NOT NULL CHECK (quantity > 0),
+  unit_cost     REAL    NOT NULL CHECK (unit_cost >= 0),
+  total         REAL    NOT NULL DEFAULT 0 CHECK (total >= 0),
+  note          TEXT    NOT NULL DEFAULT '',
+  purchase_date TEXT    NOT NULL DEFAULT (date('now')),
+  created_by    TEXT    NOT NULL DEFAULT '',
+  created_at    TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_supplier_purchases_supplier ON supplier_purchases (supplier_id);
+CREATE INDEX IF NOT EXISTS idx_supplier_purchases_product ON supplier_purchases (product_id);
+
 `;
 
 db.exec(SCHEMA);
