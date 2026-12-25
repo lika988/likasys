@@ -23,6 +23,35 @@ export const TICKET_BADGE = {
 const inputCls =
   'w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
 
+function WarrantyReminders() {
+  const [items, setItems] = useState(null);
+  useEffect(() => {
+    api('/api/service/warranty-reminders?days=30')
+      .then((d) => setItems(d.items))
+      .catch(() => setItems([]));
+  }, []);
+  if (!items || items.length === 0) return null;
+  return (
+    <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-2">
+      <div className="font-semibold text-amber-800 text-sm">
+        Garanci që skadojnë brenda 30 ditësh ({items.length})
+      </div>
+      <ul className="divide-y divide-amber-100 text-sm">
+        {items.map((t) => (
+          <li key={t.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
+            <Link to={`/service/${t.id}`} className="text-slate-800 hover:underline">
+              {t.device} {t.model && `· ${t.model}`} <span className="text-slate-500">· {t.clientName || 'pa klient'}</span>
+            </Link>
+            <span className="text-xs text-amber-800">
+              deri {t.warrantyUntil} · {t.daysLeft === 0 ? 'sot' : `mbeten ${t.daysLeft} ditë`}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function ServicePage() {
   const [items, setItems] = useState([]);
   const [clients, setClients] = useState([]);
@@ -92,6 +121,7 @@ export default function ServicePage() {
 
   return (
     <div className="space-y-5">
+      <WarrantyReminders />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold text-slate-900">Shërbimi & Reparimet</h2>
