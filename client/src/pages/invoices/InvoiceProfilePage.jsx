@@ -22,21 +22,55 @@ export default function InvoiceProfilePage() {
   const [biz, setBiz] = useState({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  // QR — portali publik i faturës (pa hyrje)
+  // QR — portali publik: portali i klientit (nëse ka) ose fatura vetë (pa hyrje)
   const [qrOpen, setQrOpen] = useState(false);
   const [qrImg, setQrImg] = useState('');
   const [qrLink, setQrLink] = useState('');
+  const [qrMode, setQrMode] = useState('invoice');
   // Kredinotë (kthim i artikujve nga fatura e paguar)
   const [creditOpen, setCreditOpen] = useState(false);
   const [creditQtys, setCreditQtys] = useState([]);
   const [creditBusy, setCreditBusy] = useState(false);
 
+  // Gjenero QR në ngarkim — gati për printim A4/PDF dhe për modalin.
+  // Me klient: çon te portali i tij (faturat/borxhet/kthimet); pa klient: te fatura.
+  useEffect(() => {
+    if (!inv?.id) return;
+    let alive = true;
+    (async () => {
+      try {
+        let url;
+        if (inv.clientId) {
+          const d = await api(`/api/clients/${inv.clientId}/portal-token`, {
+            method: 'POST',
+          });
+          url = `${window.location.origin}/p/client/${d.token}`;
+          if (alive) setQrMode('client');
+        } else {
+          const d = await api(`/api/invoices/${inv.id}/qr-token`, { method: 'POST' });
+          url = `${window.location.origin}/p/invoice/${d.token}`;
+          if (alive) setQrMode('invoice');
+        }
+        const img = await QRCode.toDataURL(url, { width: 220, margin: 1 });
+        if (!alive) return;
+        setQrLink(url);
+        setQrImg(img);
+      } catch {
+        /* QR opsional — modali mund të provojë rishtas */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [inv?.id, inv?.clientId]);
+
   async function openQr() {
     setQrOpen(true);
-    setQrImg('');
+    if (qrImg) return;
     try {
       const d = await api(`/api/invoices/${id}/qr-token`, { method: 'POST' });
       const url = `${window.location.origin}/p/invoice/${d.token}`;
+      setQrMode('invoice');
       setQrLink(url);
       const img = await QRCode.toDataURL(url, { width: 220, margin: 1 });
       setQrImg(img);
@@ -170,7 +204,11 @@ export default function InvoiceProfilePage() {
         <button
           onClick={openQr}
           className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition"
-          title="QR për klientin — hap faturën pa hyrje"
+          title={
+            qrMode === 'client'
+              ? 'QR i klientit — faturat, borxhet, kthimet (pa hyrje)'
+              : 'QR i faturës — hapet pa hyrje'
+          }
         >
           🔗 QR
         </button>
@@ -375,8 +413,17 @@ export default function InvoiceProfilePage() {
             </div>
           </div>
         </div>
-        <div className="text-[10px] text-slate-400 text-center mt-4">
-          Gjeneruar me LIKAsys · {printDate}
+        <div className="mt-4 flex items-center justify-center gap-3 border-t border-slate-200 pt-3">
+          {qrImg && <img src={qrImg} alt="QR" className="w-16 h-16" />}
+          <div className="text-[10px] text-slate-400 text-left">
+            <div className="font-semibold text-slate-600">
+              {qrMode === 'client'
+                ? 'Skanoni: faturat, borxhet dhe kthimet tuaja'
+                : 'Skanoni për versionin online të faturës'}
+            </div>
+            {qrLink && <div className="break-all">{qrLink}</div>}
+            <div>Gjeneruar me LIKAsys · {printDate}</div>
+          </div>
         </div>
       </div>
 
@@ -390,14 +437,18 @@ export default function InvoiceProfilePage() {
             className="bg-white rounded-2xl p-6 w-full max-w-sm text-center space-y-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="font-semibold text-slate-900">QR për faturën {inv.number}</div>
+            <div className="font-semibold text-slate-900">
+              {qrMode === 'client' ? 'Portali i klientit' : `QR për faturën ${inv.number}`}
+            </div>
             {qrImg ? (
               <img src={qrImg} alt="QR" className="mx-auto rounded-lg" />
             ) : (
               <div className="py-10 text-slate-400 text-sm">Duke gjeneruar…</div>
             )}
             <p className="text-xs text-slate-500">
-              Klienti e skanon dhe sheh faturën në telefon — pa hyrje në sistem.
+              {qrMode === 'client'
+                ? 'Klienti skanon dhe sheh faturat, borxhet dhe kthimet e tij — pa hyrje në sistem.'
+                : 'Klienti e skanon dhe sheh faturën në telefon — pa hyrje në sistem.'}
             </p>
             <div className="flex gap-2 justify-center">
               <button

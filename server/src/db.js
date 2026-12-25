@@ -324,6 +324,7 @@ for (const alter of [
   'ALTER TABLE invoices ADD COLUMN qr_token TEXT',
   'ALTER TABLE offers ADD COLUMN converted_invoice_id INTEGER',
   'ALTER TABLE clients ADD COLUMN email TEXT NOT NULL DEFAULT \'\'',
+  'ALTER TABLE clients ADD COLUMN portal_token TEXT',
 ]) {
   try {
     db.exec(alter);

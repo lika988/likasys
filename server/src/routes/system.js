@@ -458,4 +458,80 @@ export default async function systemRoutes(app) {
       },
     };
   });
+
+  /* ---------- Portali publik i klientit (QR — pa hyrje) ---------- */
+  // Tokeni gjenerohet nga profili (POST /api/clients/:id/portal-token).
+  // Klienti sheh faturat, borxhet dhe kthimet e veta.
+  app.get('/api/public/client/:token', async (req, reply) => {
+    const token = String(req.params.token || '').slice(0, 64);
+    if (!/^[a-f0-9]{32,64}$/i.test(token)) {
+      return reply.code(400).send({ error: 'Token i pasaktë' });
+    }
+    const c = db
+      .prepare(
+        'SELECT id, name, phones, email FROM clients WHERE portal_token = ?'
+      )
+      .get(token);
+    if (!c) return reply.code(404).send({ error: 'Klienti nuk u gjet' });
+
+    const s = db
+      .prepare(
+        `SELECT
+           COALESCE(SUM(CASE WHEN kind = 'invoice' AND status != 'draft' THEN total END), 0) AS purchased,
+           COALESCE(SUM(CASE WHEN kind = 'invoice' AND status != 'draft' THEN amount_paid END), 0) AS paid,
+           COALESCE(SUM(CASE WHEN kind = 'invoice' AND status = 'issued' THEN total - amount_paid END), 0) AS owed,
+           COALESCE(SUM(CASE WHEN kind = 'credit' THEN total END), 0) AS returned,
+           COUNT(CASE WHEN kind = 'credit' OR status != 'draft' THEN 1 END) AS invoiceCount
+         FROM invoices WHERE client_id = ?`
+      )
+      .get(c.id);
+
+    const invoices = db
+      .prepare(
+        `SELECT invoice_number, kind, status, total, amount_paid, created_at
+         FROM invoices WHERE client_id = ? AND (kind = 'credit' OR status != 'draft')
+         ORDER BY created_at DESC, id DESC LIMIT 200`
+      )
+      .all(c.id);
+
+    return {
+      client: {
+        name: c.name,
+        phones: (() => {
+          try {
+            const p = JSON.parse(c.phones || '[]');
+            return Array.isArray(p) ? p : [];
+          } catch {
+            return [];
+          }
+        })(),
+        email: c.email || '',
+      },
+      summary: {
+        purchased: s.purchased,
+        paid: s.paid,
+        owed: s.owed,
+        returned: s.returned,
+        invoiceCount: s.invoiceCount,
+      },
+      invoices: invoices.map((r) => ({
+        number: r.invoice_number,
+        kind: r.kind,
+        status: r.status,
+        total: r.total,
+        // Borxhi i mbetur — llogaritet (s'ruhet si kolonë)
+        balance:
+          r.kind === 'credit'
+            ? 0
+            : Math.max(0, Math.round((r.total - r.amount_paid) * 100) / 100),
+        createdAt: r.created_at,
+      })),
+      business: {
+        name: getSetting('business.name', ''),
+        phone: getSetting('business.phone', ''),
+        address: getSetting('business.address', ''),
+        logoDataUrl: getSetting('business.logoDataUrl', ''),
+      },
+    };
+  });
 }

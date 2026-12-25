@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import QRCode from 'qrcode';
 import { api } from '../../api.js';
 import Icon from '../../components/Icon.jsx';
 
@@ -36,6 +37,9 @@ export default function ClientProfilePage() {
   const [showDelete, setShowDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showPrint, setShowPrint] = useState(false);
+  const [portalOpen, setPortalOpen] = useState(false);
+  const [portalQr, setPortalQr] = useState('');
+  const [portalLink, setPortalLink] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -137,6 +141,28 @@ export default function ClientProfilePage() {
               className="inline-flex items-center gap-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-3.5 py-2 text-sm transition"
             >
               <Icon name="file" className="h-4 w-4" /> Print
+            </button>
+            <button
+              onClick={async () => {
+                setPortalOpen(true);
+                if (portalQr) return;
+                try {
+                  const d = await api(`/api/clients/${client.id}/portal-token`, {
+                    method: 'POST',
+                  });
+                  const url = `${window.location.origin}/p/client/${d.token}`;
+                  const img = await QRCode.toDataURL(url, { width: 220, margin: 1 });
+                  setPortalLink(url);
+                  setPortalQr(img);
+                } catch (e) {
+                  setError(e.message);
+                  setPortalOpen(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-3.5 py-2 text-sm transition"
+              title="QR i portali publik të klientit — faturat, borxhet, kthimet"
+            >
+              <Icon name="qr" className="h-4 w-4" /> Portal
             </button>
             <button
               onClick={() => setShowDelete(true)}
@@ -250,6 +276,44 @@ export default function ClientProfilePage() {
                 className="flex-1 border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium rounded-lg py-2.5 text-sm transition"
               >
                 Anulo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Portal publik i klientit (QR) */}
+      {portalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/40 grid place-items-center p-4 no-print"
+          onClick={() => setPortalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl p-6 w-full max-w-sm text-center space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="font-semibold text-slate-900">Portal i klientit</div>
+            {portalQr ? (
+              <img src={portalQr} alt="QR" className="mx-auto rounded-lg" />
+            ) : (
+              <div className="py-10 text-slate-400 text-sm">Duke gjeneruar…</div>
+            )}
+            <p className="text-xs text-slate-500">
+              Klienti skanon dhe sheh faturat, borxhet dhe kthimet e tij — pa hyrje në
+              sistem.
+            </p>
+            <div className="flex gap-2 justify-center">
+              <button
+                onClick={() => navigator.clipboard?.writeText(portalLink)}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium"
+              >
+                Kopjo lidhjen
+              </button>
+              <button
+                onClick={() => setPortalOpen(false)}
+                className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50"
+              >
+                Mbyll
               </button>
             </div>
           </div>

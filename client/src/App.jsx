@@ -29,6 +29,7 @@ import StaffProfilePage from './pages/staff/StaffProfilePage.jsx';
 import ExpensesPage from './pages/expenses/ExpensesPage.jsx';
 import CalendarPage from './pages/calendar/CalendarPage.jsx';
 import PublicInvoicePage from './pages/PublicInvoicePage.jsx';
+import PublicClientPage from './pages/PublicClientPage.jsx';
 
 function Splash() {
   return (
@@ -54,6 +55,8 @@ export default function App() {
       />
       {/* Portali publik i faturës (QR) — jashtë layout-ut të hyrjes */}
       <Route path="/p/invoice/:token" element={<PublicInvoicePage />} />
+      {/* Portali publik i klientit (QR) — faturat, borxhet, kthimet */}
+      <Route path="/p/client/:token" element={<PublicClientPage />} />
       <Route element={user ? <AppLayout /> : <Navigate to="/login" replace />}>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/modules" element={<ModulesPage />} />
