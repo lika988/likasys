@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { db } from '../db.js';
 import { authenticate } from '../auth.js';
 import { config } from '../config.js';
+import { nextInvoiceNumber, publicInvoice, SELECT as INV_SELECT } from './invoices.js';
 
 /** Moduli 03 — Ofertat (OfferBuilder). */
 
@@ -62,6 +63,7 @@ function publicOffer(row) {
     discountValue: row.discount_value,
     taxPercent: row.tax_percent,
     total: row.total,
+    convertedInvoiceId: row.converted_invoice_id ?? null,
     items: parseJson(row.items, []),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -500,5 +502,72 @@ export default async function offerRoutes(app) {
       payload = JSON.parse(row.payload);
     } catch { /* bosh */ }
     return { template: { id: row.id, name: row.name, payload } };
+  });
+
+  /* ---------- Oferta → Faturë (një klik) ---------- */
+  app.post('/api/offers/:id/to-invoice', async (req, reply) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) return reply.code(400).send({ error: 'ID i pasaktë' });
+    const offer = db
+      .prepare(
+        'SELECT * FROM offers WHERE id = ?'
+      )
+      .get(id);
+    if (!offer) return reply.code(404).send({ error: 'Oferta nuk u gjet' });
+    if (offer.status === 'Rejected') {
+      return reply.code(400).send({ error: 'Oferta e refuzuar nuk kthehet në faturë' });
+    }
+    if (offer.converted_invoice_id) {
+      return reply
+        .code(400)
+        .send({ error: 'Kjo ofertë është kthyer tashmë në faturë' });
+    }
+    let items = [];
+    try {
+      items = JSON.parse(offer.items || '[]');
+    } catch {
+      items = [];
+    }
+    const lines = items
+      .map((it) => ({
+        product_id: it.productId ?? null,
+        name: it.name || 'Artikull',
+        price: Number(it.unitPrice) || 0,
+        qty: Math.max(1, Number(it.quantity) || 1),
+      }))
+      .filter((l) => l.price > 0 || l.product_id);
+    if (lines.length === 0) {
+      return reply.code(400).send({ error: "Oferta s'ka artikuj" });
+    }
+
+    const number = nextInvoiceNumber();
+    const info = db
+      .prepare(
+        `INSERT INTO invoices
+           (invoice_number, client_id, items, subtotal, discount, tax_rate,
+            tax_amount, total, payment_method, amount_paid, change_due,
+            status, notes, created_by, kind)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'cash', 0, 0, 'issued', ?, ?, 'invoice')`
+      )
+      .run(
+        number,
+        offer.client_id,
+        JSON.stringify(lines),
+        offer.subtotal,
+        offer.discount_value || 0,
+        offer.tax_percent || 0,
+        r2((offer.subtotal - (offer.discount_value || 0)) * (offer.tax_percent || 0) / 100),
+        offer.total,
+        `Nga oferta ${offer.offer_number}`,
+        req.user.username
+      );
+
+    db.prepare(
+      "UPDATE offers SET status = 'Accepted', converted_invoice_id = ?, updated_at = datetime('now') WHERE id = ?"
+    ).run(info.lastInsertRowid, id);
+
+    const fresh = db.prepare(`${INV_SELECT} WHERE i.id = ?`).get(info.lastInsertRowid);
+    app.log.info(`Oferta ${offer.offer_number} → fatura ${number}`);
+    return reply.code(201).send({ invoice: publicInvoice(fresh) });
   });
 }

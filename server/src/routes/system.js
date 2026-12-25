@@ -1,10 +1,13 @@
 import { config } from '../config.js';
 import { getNetworkInfo } from '../network.js';
-import { authenticate } from '../auth.js';
+import { authenticate, requireAdmin } from '../auth.js';
+import { db, state, getSetting, setSetting } from '../db.js';
 import { spawn } from 'node:child_process';
 import fsp from 'node:fs/promises';
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 // Të trija mund të mbishkruhen për testim (p.sh. server lokal mock)
 const REPO = process.env.LIKASYS_GITHUB_REPO || 'lika988/likasys';
@@ -15,6 +18,8 @@ const GITHUB_WEB = process.env.LIKASYS_GITHUB_WEB || 'https://github.com';
 let updateState = null;
 /** true gjatë shkarkimit/instalimit — mbron nga klikime të dyfishta. */
 let installing = false;
+/** Progresi i shkarkimit (poll-ohe nga UI-ja gjatë instalimit). */
+const updateProgress = { state: 'idle', received: 0, total: 0 };
 
 function parseVersion(v) {
   const m = String(v || '').trim().replace(/^v/, '').match(/^(\d+)\.(\d+)\.(\d+)/);
@@ -201,15 +206,39 @@ async function downloadUpdate(state) {
   const headers = { 'User-Agent': 'LIKAsys-Updater' };
   if (state.acceptRaw) headers.Accept = 'application/vnd.github.raw';
 
-  const res = await fetch(state.url, { headers, signal: AbortSignal.timeout(120000) });
+  updateProgress.state = 'downloading';
+  updateProgress.received = 0;
+  updateProgress.total = 0;
+
+  const res = await fetch(state.url, { headers, signal: AbortSignal.timeout(300000) });
   if (!res.ok) throw new Error(`Shkarkimi dështoi (HTTP ${res.status})`);
-  const buf = Buffer.from(await res.arrayBuffer());
+  const total = Number(res.headers.get('content-length')) || 0;
+  updateProgress.total = total;
+
+  // Stream me raportim progresi (p.sh. "45.2 / 134 MB")
+  let buf;
+  if (res.body && typeof res.body.getReader === 'function') {
+    const reader = res.body.getReader();
+    const chunks = [];
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      updateProgress.received += value.length;
+    }
+    buf = Buffer.concat(chunks);
+  } else {
+    buf = Buffer.from(await res.arrayBuffer());
+    updateProgress.received = buf.length;
+  }
 
   // Verifikim minimal: skedar PE (MZ) dhe madhësi reale
   if (buf.length < 10 * 1024 * 1024 || buf[0] !== 0x4d || buf[1] !== 0x5a) {
+    updateProgress.state = 'idle';
     throw new Error('Skedari i shkarkuar nuk është instalues i vlefshëm');
   }
   await fsp.writeFile(dest, buf);
+  updateProgress.state = 'ready';
   return dest;
 }
 
@@ -219,8 +248,84 @@ export default async function systemRoutes(app) {
     ok: true,
     name: config.name,
     version: config.version,
+    dataVersion: state.dataVersion,
     time: new Date().toISOString(),
     uptime: Math.round(process.uptime()),
+  }));
+
+  /* ---------- Backup & Rikthim (admin) ---------- */
+
+  // Backup automatik ditor + në start
+  async function autoBackup() {
+    try {
+      const dir = path.join(config.dataDir, 'backups');
+      fs.mkdirSync(dir, { recursive: true });
+      const stamp = new Date().toISOString().slice(0, 10);
+      const dest = path.join(dir, `likasys-${stamp}.db`);
+      if (!fs.existsSync(dest)) await db.backup(dest);
+      // mbaj vetëm7 backup-et e fundit
+      const files = fs
+        .readdirSync(dir)
+        .filter((f) => f.startsWith('likasys-') && f.endsWith('.db'))
+        .sort();
+      for (const f of files.slice(0, Math.max(files.length - 7, 0))) {
+        fs.unlinkSync(path.join(dir, f));
+      }
+    } catch (e) {
+      app.log.warn(`Backup automatik dështoi: ${e.message}`);
+    }
+  }
+  autoBackup();
+  setInterval(autoBackup, 24 * 60 * 60 * 1000).unref?.();
+
+  // Shkarkim backup-i (kopje e sigurt me db.backup)
+  app.get(
+    '/api/system/backup',
+    { preHandler: [authenticate, requireAdmin] },
+    async (req, reply) => {
+      const dir = path.join(config.dataDir, 'backups');
+      fs.mkdirSync(dir, { recursive: true });
+      const dest = path.join(dir, `likasys-manual-${Date.now()}.db`);
+      await db.backup(dest);
+      reply.header(
+        'Content-Disposition',
+        `attachment; filename="likasys-backup-${new Date().toISOString().slice(0, 10)}.db"`
+      );
+      reply.type('application/octet-stream');
+      return reply.send(fs.createReadStream(dest));
+    }
+  );
+
+  // Rikthim: pranon skedarin SQLite (base64) → vendoset si "pending" dhe
+  // aplikohet në rilëshimin e radhës (i sigurt — pa shkrim mbi db të hapur)
+  app.post(
+    '/api/system/restore',
+    { preHandler: [authenticate, requireAdmin] },
+    async (req, reply) => {
+      const b64 = req.body?.backup;
+      if (!b64 || typeof b64 !== 'string') {
+        return reply.code(400).send({ error: 'Mungon skedari i backup-it' });
+      }
+      let buf;
+      try {
+        buf = Buffer.from(b64, 'base64');
+      } catch {
+        return reply.code(400).send({ error: 'Base64 i pasaktë' });
+      }
+      if (buf.length < 100 || buf.subarray(0, 15).toString() !== 'SQLite format 3') {
+        return reply.code(400).send({ error: 'Skedari nuk është backup i vlefshëm SQLite' });
+      }
+      const dest = path.join(config.dataDir, 'restore-pending.db');
+      await fsp.writeFile(dest, buf);
+      app.log.warn(`Rikthim u programua nga "${req.user.username}" (${buf.length} bytes)`);
+      return { ok: true, restartRequired: true };
+    }
+  );
+
+  /* ---------- Progresi i përditësimit ---------- */
+  // (përdoret nga UI-ja gjatë shkarkimit të instaluesit)
+  app.get('/api/system/update/progress', { preHandler: authenticate }, async () => ({
+    ...updateProgress,
   }));
 
   app.get('/api/system/network', async () => getNetworkInfo());
@@ -251,6 +356,7 @@ export default async function systemRoutes(app) {
     installing = true;
     try {
       const file = await downloadUpdate(state);
+      updateProgress.state = 'installing';
 
       if (process.platform !== 'win32') {
         // Jo në Windows: skedari u verifikua, por instalimi kryhet vetëm atje.
@@ -285,9 +391,71 @@ export default async function systemRoutes(app) {
       }, 600).unref?.();
       return reply;
     } catch (e) {
+      updateProgress.state = 'idle';
       return reply.code(500).send({ error: e.message });
     } finally {
       installing = false;
     }
+  });
+
+  /* ---------- Regjistri i auditit (vetëm admin) ---------- */
+  app.get('/api/audit', { preHandler: [authenticate, requireAdmin] }, async (req) => {
+    const limit = Math.min(Math.max(Number(req.query?.limit) || 200, 1), 1000);
+    const rows = db
+      .prepare('SELECT * FROM audit_log ORDER BY id DESC LIMIT ?')
+      .all(limit);
+    return {
+      entries: rows.map((r) => ({
+        id: r.id,
+        username: r.username,
+        method: r.method,
+        path: r.path,
+        status: r.status,
+        at: r.created_at,
+      })),
+    };
+  });
+
+  /* ---------- Portali publik i faturës (me QR — pa hyrje) ---------- */
+  // Tokeni gjenerohet nga fatura (POST /api/invoices/:id/qr-token)
+  app.get('/api/public/invoice/:token', async (req, reply) => {
+    const token = String(req.params.token || '').slice(0, 64);
+    if (!/^[a-f0-9]{32,64}$/i.test(token)) {
+      return reply.code(400).send({ error: 'Token i pasaktë' });
+    }
+    const row = db
+      .prepare(
+        `SELECT invoice_number, items, subtotal, discount, tax_rate, tax_amount,
+                total, status, created_at, kind
+         FROM invoices WHERE qr_token = ?`
+      )
+      .get(token);
+    if (!row) return reply.code(404).send({ error: 'Fatura nuk u gjet' });
+    let items = [];
+    try {
+      items = JSON.parse(row.items || '[]');
+    } catch {
+      items = [];
+    }
+    return {
+      invoice: {
+        number: row.invoice_number,
+        kind: row.kind,
+        items: items.map((it) => ({ name: it.name, qty: it.qty, price: it.price })),
+        subtotal: row.subtotal,
+        discount: row.discount,
+        taxRate: row.tax_rate,
+        taxAmount: row.tax_amount,
+        total: row.total,
+        status: row.status,
+        createdAt: row.created_at,
+      },
+      business: {
+        name: getSetting('business.name', ''),
+        phone: getSetting('business.phone', ''),
+        address: getSetting('business.address', ''),
+        logoDataUrl: getSetting('business.logoDataUrl', ''),
+      },
+    };
   });
 }

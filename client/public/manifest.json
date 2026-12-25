@@ -1,0 +1,26 @@
+{
+  "name": "LIKAsys — Sistemi i Biznesit",
+  "short_name": "LIKAsys",
+  "description": "Faturim, inventar, klientë dhe shpenzime — server lokal.",
+  "lang": "sq",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

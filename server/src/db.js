@@ -1,8 +1,36 @@
 import path from 'node:path';
+import fs from 'node:fs';
 import Database from 'better-sqlite3';
 import { config } from './config.js';
 
 const dbPath = path.join(config.dataDir, 'likasys.db');
+
+/* Rikthim nga backup: skedari "restore-pending.db" zëvendëson databazën
+   PARA hapjes — kështu rikthimi është i sigurt (pa shkrim mbi db të hapur). */
+const pending = path.join(config.dataDir, 'restore-pending.db');
+if (fs.existsSync(pending)) {
+  try {
+    const preDir = path.join(config.dataDir, 'backups');
+    fs.mkdirSync(preDir, { recursive: true });
+    if (fs.existsSync(dbPath)) {
+      fs.copyFileSync(dbPath, path.join(preDir, `pre-restore-${Date.now()}.db`));
+    }
+    // Hiq WAL/SHM të DB-së së vjetre — përndryshe përziejnë faqet e tyre me
+    // skedarin e rikthyer (dëmton fjalëkalimet/të dhënat).
+    for (const suffix of ['-wal', '-shm']) {
+      try {
+        fs.unlinkSync(dbPath + suffix);
+      } catch {
+        /* s'ekziston — në rregull */
+      }
+    }
+    fs.copyFileSync(pending, dbPath);
+    fs.unlinkSync(pending);
+    console.log('[db] Rikthim nga backup u aplikua me sukses.');
+  } catch (e) {
+    console.error('[db] Rikthimi dështoi:', e.message);
+  }
+}
 
 export const db = new Database(dbPath);
 
@@ -275,9 +303,37 @@ CREATE TABLE IF NOT EXISTS settings_audit (
   username   TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Audit i plotë i veprimeve (kush, çfarë, kur — moduli i përmirësimeve)
+CREATE TABLE IF NOT EXISTS audit_log (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  method     TEXT NOT NULL,
+  path       TEXT NOT NULL,
+  username   TEXT NOT NULL DEFAULT '',
+  status     INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 `;
 
 db.exec(SCHEMA);
+
+/* Migrime për databazat ekzistuese (kolonat e reja te faturat) */
+for (const alter of [
+  'ALTER TABLE invoices ADD COLUMN kind TEXT NOT NULL DEFAULT \'invoice\'',
+  'ALTER TABLE invoices ADD COLUMN parent_id INTEGER REFERENCES invoices(id)',
+  'ALTER TABLE invoices ADD COLUMN qr_token TEXT',
+  'ALTER TABLE offers ADD COLUMN converted_invoice_id INTEGER',
+  'ALTER TABLE clients ADD COLUMN email TEXT NOT NULL DEFAULT \'\'',
+]) {
+  try {
+    db.exec(alter);
+  } catch {
+    /* kolona ekziston tashmë */
+  }
+}
+
+/** Versioni i të dhënave — rritet me çdo ndryshim (refresh në kohë reale). */
+export const state = { dataVersion: 1 };
 
 /** Lexo një cilësim (key -> value), me fallback. */
 export function getSetting(key, fallback = null) {

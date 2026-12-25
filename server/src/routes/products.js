@@ -300,4 +300,114 @@ export default async function productRoutes(app) {
     app.log.info(`Produkti u fshi: "${existing.name}" (#${id})`);
     return { ok: true, deleted: id };
   });
+
+  /* ---------- Inventarizim (stocktake): numërim real i stokut ---------- */
+  app.post('/api/products/stocktake', async (req) => {
+    const counts = Array.isArray(req.body?.counts) ? req.body.counts.slice(0, 2000) : [];
+    const stmt = db.prepare(
+      `UPDATE products SET stock_quantity = ?, updated_at = datetime('now') WHERE id = ?`
+    );
+    let updated = 0;
+    const tx = db.transaction((list) => {
+      for (const c of list) {
+        const id = Number(c.productId);
+        const counted = Number(c.counted);
+        if (!Number.isInteger(id) || !Number.isFinite(counted) || counted < 0) continue;
+        updated += stmt.run(Math.trunc(counted), id).changes;
+      }
+    });
+    tx(counts);
+    app.log.info(`Inventarizim: ${updated} produkte u numëruan`);
+    return { updated };
+  });
+
+  /* ---------- Import CSV/Excel i produkteve (JSON rreshta) ---------- */
+  app.post('/api/products/import', async (req, reply) => {
+    const rows = Array.isArray(req.body?.rows) ? req.body.rows.slice(0, 1000) : [];
+    if (rows.length === 0) {
+      return reply.code(400).send({ error: 'S\'ka rreshta për import' });
+    }
+
+    const findOrCreateCategory = (name) => {
+      if (!name) {
+        const def = db
+          .prepare("SELECT id FROM categories WHERE name IN ('Të tjera','Pa kategori','Other') LIMIT 1")
+          .get();
+        if (def) return def.id;
+        const ins = db.prepare('INSERT INTO categories (name) VALUES (?)');
+        return ins.run('Të tjera').lastInsertRowid;
+      }
+      const found = db.prepare('SELECT id FROM categories WHERE name = ?').get(name);
+      if (found) return found.id;
+      return db.prepare('INSERT INTO categories (name) VALUES (?)').run(name).lastInsertRowid;
+    };
+
+    const insert = db.prepare(
+      `INSERT INTO products
+         (name, model, serial_number, description, category_id, stock_quantity,
+          purchase_price, selling_price, supplier, sku, barcode, warranty_period,
+          tags, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    );
+
+    const results = { imported: 0, skipped: 0, errors: [] };
+    const tx = db.transaction(() => {
+      for (let i = 0; i < rows.length; i++) {
+        const raw = rows[i] || {};
+        try {
+          const name = String(raw.name ?? '').trim();
+          if (!name) {
+            results.errors.push(`Rreshti ${i + 1}: emri mungon`);
+            continue;
+          }
+          const imei = String(raw.imei ?? raw.serialNumber ?? '').trim();
+          if (
+            imei &&
+            db.prepare('SELECT 1 FROM products WHERE serial_number = ?').get(imei)
+          ) {
+            results.skipped++;
+            continue;
+          }
+          const { error, data } = sanitize({
+            name,
+            categoryId: findOrCreateCategory(String(raw.category ?? '').trim()),
+            stockQuantity: raw.stockQuantity ?? 0,
+            purchasePrice: raw.purchasePrice ?? 0,
+            sellingPrice: raw.sellingPrice ?? 0,
+            model: raw.model ?? '',
+            serialNumber: imei,
+            supplier: raw.supplier ?? '',
+            description: raw.notes ?? raw.description ?? '',
+            status: 'active',
+          });
+          if (error) {
+            results.errors.push(`Rreshti ${i + 1}: ${error}`);
+            continue;
+          }
+          insert.run(
+            data.name,
+            data.model,
+            data.serialNumber,
+            data.description,
+            data.categoryId,
+            data.stockQuantity,
+            data.purchasePrice,
+            data.sellingPrice,
+            data.supplier,
+            data.sku,
+            data.barcode,
+            data.warrantyPeriod,
+            JSON.stringify(data.tags),
+            data.status
+          );
+          results.imported++;
+        } catch (e) {
+          results.errors.push(`Rreshti ${i + 1}: ${e.message}`);
+        }
+      }
+    });
+    tx();
+    app.log.info(`Import produkte: ${results.imported} të importuara, ${results.skipped} anashkaluara`);
+    return results;
+  });
 }

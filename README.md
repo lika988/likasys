@@ -135,3 +135,24 @@ vjetër mbyllvetë, instaluesi vendos skedarët e rinj dhe **hap vetë versionin
 - ✅ **Moduli 08 — Kalendari:** shfaqje mujore me ngjyra sipas moduleve, ngjarje + përsëritje, **panel njoftimesh** te Kryefaqja
 - 🎉 **Të gjitha modulet 01–09 të specifikimit janë ndërtuar (v1.0.0)**
 - ✅ **Përditësim me një klik:** kontroll automatik në GitHub çdo hapje → banner → instalim silent + rihapje vetë
+
+### Përmirësimet v1.1.0
+
+- ✅ **Backup automatik ditor + rikthim me një klik** (Cilësimet → Siguria; skedarët te `backups/`)
+- ✅ **Mbrojtje hyrjeje:**5 prova /15 min → bllokim + regjistër auditi për çdo ndryshim (admin)
+- ✅ **Teste automatike të serverit në CI** (`server/tests/run-tests.mjs`,49 teste — ndalim nëse dështojnë)
+- ✅ **Ofertë → Faturë me një klik** (numërimi i faturës sipas formës te Cilësimet)
+- ✅ **Kredinotë:** kthim artikujsh nga fatura e paguar → stok + faturë kthimi
+- ✅ **Logo + branding në print** (ngarko logon te Cilësimet → Profili i biznesit)
+- ✅ **Eksport CSV** (faturat, klientët, produktet, shpenzimet, stafi) + **import CSV** (produkte/klientë me model për shkarkim)
+- ✅ **Numërim faturash me format të personalizueshëm** (p.sh. `FAT-mm-yy-####`)
+- ✅ **Progres shkarkimi gjatë përditësimit** (shfaq % reale në banner)
+- ✅ **Kërkim global Ctrl+K** (klientë, produkte, fatura, oferta)
+- ✅ **Email:** fushë email te klienti + buton "📨 Email" te fatura (hap programin e postës me përmbajtjen gati)
+- ✅ **QR + portali publik i faturës:** skanim → fatura në telefon pa hyrje (`/p/invoice/:token`)
+- ✅ **PWA:** instalim si aplikacion në desktop/telefon + hapje e shpejtë (cache)
+- ✅ **Grafik shpenzimesh6 muaj** te Kryefaqja + **njoftime desktop** (aktivizohen me një klik)
+- ✅ **Inventarizim (stocktake):** numërim real i stokut për çdo produkt
+- ✅ **Rifreskim në kohë reale:** kur përdorues tjerë ndryshojnë të dhënat → njoftim "Rifresko"
+- ✅ **Rikthim i sigurt nga backup** (pastrim WAL + kopje paraprake e sigurisë)
+- ✅ **Statistika shpenzimesh për grafik** (`last6Months` në API)

@@ -699,6 +699,29 @@ Always visible at bottom of dashboard.
 
 ---
 
+## 10. Përmirësimet v1.1.0 (të gjitha të dorëzuara)
+
+| # | Përmirësim | Statusi |
+|---|---|---|
+| 1 | Backup automatik ditor + rikthim me një klik (me kopje sigurie para rikthimit) | ✅ Done (v1.1.0) |
+| 2 | Mbrojtje hyrjeje (rate-limit5/15min) + regjistër auditi për çdo ndryshim | ✅ Done (v1.1.0) |
+| 3 | Teste automatike të serverit në CI (49 teste, ndalin ndërtimin nëse dështojnë) | ✅ Done (v1.1.0) |
+| 4 | Ofertë → Faturë me një klik (kursor i vetëm, pa humbur të dhëna) | ✅ Done (v1.1.0) |
+| 5 | Kredinotë: kthim artikujsh nga fatura e paguar → stok + faturë kthimi | ✅ Done (v1.1.0) |
+| 6 | Logo + branding në printimet e faturave dhe ofertave | ✅ Done (v1.1.0) |
+| 7 | Eksport CSV (faturat, klientët, produktet, shpenzimet, stafi) | ✅ Done (v1.1.0) |
+| 8 | Numërim faturash me format të personalizueshëm (defaults.invoiceFormat) | ✅ Done (v1.1.0) |
+| 9 | Progres i shkarkimit gjatë përditësimit me një klik (% reale) | ✅ Done (v1.1.0) |
+| 10 | Kërkim global me tastierë Ctrl+K | ✅ Done (v1.1.0) |
+| 11 | Email: fushë te klienti + dërgim i faturës përmes programit të postës | ✅ Done (v1.1.0) |
+| 12 | QR + portali publik i faturës (pa hyrje, /p/invoice/:token) | ✅ Done (v1.1.0) |
+| 13 | PWA (manifest + service worker + regjistrim) | ✅ Done (v1.1.0) |
+| 14 | Grafik i shpenzimeve6 muajt e fundit te Kryefaqja | ✅ Done (v1.1.0) |
+| 15 | Njoftime desktop (Notification API) për njoftimet e reja | ✅ Done (v1.1.0) |
+| 16 | Inventarizim (stocktake): numërim real i stokut | ✅ Done (v1.1.0) |
+| 17 | Import CSV i produkteve dhe klientëve (me model për shkarkim) | ✅ Done (v1.1.0) |
+| 18 | Rifreskim në kohë reale (dataVersion → njoftim "Rifresko") | ✅ Done (v1.1.0) |
+
 ## Cross-Module Notes
 
 - **Client** (01) is referenced by: Offer, Invoices, Service & Return, Staff, Calendar.

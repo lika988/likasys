@@ -108,7 +108,26 @@ export default async function expenseRoutes(app) {
          GROUP BY type ORDER BY total DESC`
       )
       .all();
-    return { monthTotal, allTotal, byType };
+
+    // 6 muajt e fundit (me zero-fill) — për grafikun e dashboard-it
+    const rows6 = db
+      .prepare(
+        `SELECT strftime('%Y-%m', expense_date) AS ym, SUM(amount) AS total
+         FROM expenses
+         WHERE expense_date >= date('now','start of month','-5 months')
+         GROUP BY ym`
+      )
+      .all();
+    const byMonth = new Map(rows6.map((r) => [r.ym, r.total]));
+    const last6Months = [];
+    const now = new Date();
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      last6Months.push({ ym, total: byMonth.get(ym) || 0 });
+    }
+
+    return { monthTotal, allTotal, byType, last6Months };
   });
 
   app.post('/api/expenses', async (req, reply) => {

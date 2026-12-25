@@ -7,6 +7,35 @@ import {
   requireAdmin,
 } from '../auth.js';
 
+/* ---------- Mbrojtje nga provimet e hyrjes (rate-limit) ----------
+  5 dështime brenda15 minutave për (IP + përdorues) →429 me kohë pritjeje.
+   Provimet e suksesshme pastrojnë numëres. */
+const MAX_ATTEMPTS = 5;
+const WINDOW_MS = 15 * 60 * 1000;
+const loginAttempts = new Map();
+
+function attemptKey(req, username) {
+  const ip = req.ip || req.socket?.remoteAddress || '?';
+  return `${ip}|${String(username).toLowerCase()}`;
+}
+function lockedForMs(key) {
+  const rec = loginAttempts.get(key);
+  if (!rec) return 0;
+  if (Date.now() - rec.first > WINDOW_MS) {
+    loginAttempts.delete(key);
+    return 0;
+  }
+  return rec.count >= MAX_ATTEMPTS ? WINDOW_MS - (Date.now() - rec.first) : 0;
+}
+function recordFail(key) {
+  const rec = loginAttempts.get(key);
+  if (!rec || Date.now() - rec.first > WINDOW_MS) {
+    loginAttempts.set(key, { count: 1, first: Date.now() });
+  } else {
+    rec.count += 1;
+  }
+}
+
 /** Rreshti i përdoruesit → objekti publik (pa hash). */
 function publicUser(row) {
   return {
@@ -66,14 +95,29 @@ export default async function authRoutes(app) {
       return reply.code(400).send({ error: 'Plotëso përdoruesin dhe fjalëkalimin' });
     }
 
+    const key = attemptKey(req, cleanUser);
+    const lockedMs = lockedForMs(key);
+    if (lockedMs > 0) {
+      return reply
+        .code(429)
+        .send({
+          error: `Shumë prova hyrjeje — provo përsëri pas ${Math.ceil(
+            lockedMs / 60000
+          )} minutash`,
+        });
+    }
+
     const row = db.prepare('SELECT * FROM users WHERE username = ?').get(cleanUser);
     if (!row || !verifyPassword(password, row.password_hash)) {
+      recordFail(key);
       return reply.code(401).send({ error: 'Kredencialet nuk përputhen' });
     }
     if (row.status !== 'active') {
+      recordFail(key);
       return reply.code(403).send({ error: 'Përdoruesi është joaktiv — kontakto administratorin' });
     }
 
+    loginAttempts.delete(key);
     return {
       token: signToken(row),
       user: publicUser(row),

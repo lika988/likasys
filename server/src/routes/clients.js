@@ -23,6 +23,7 @@ function publicClient(row) {
     address: row.address || '',
     location: row.location || '',
     businessName: row.business_name || '',
+    email: row.email || '',
     note: row.note || '',
     clientType: row.client_type,
     tags: parseJson(row.tags, []),
@@ -89,6 +90,7 @@ function sanitizeInput(body = {}) {
       address: text(body.address, 300),
       location: text(body.location, 300),
       businessName: text(body.businessName, 120),
+      email: text(body.email, 120),
       note: text(body.note, 2000),
       assignedStaff: text(body.assignedStaff, 120),
     },
@@ -97,7 +99,7 @@ function sanitizeInput(body = {}) {
 
 const SELECT_COLUMNS = `
   id, name, phones, channels, address, location, business_name, note,
-  client_type, tags, assigned_staff, status, created_at, updated_at
+  email, client_type, tags, assigned_staff, status, created_at, updated_at
 `;
 
 export default async function clientRoutes(app) {
@@ -162,8 +164,8 @@ export default async function clientRoutes(app) {
       .prepare(
         `INSERT INTO clients
            (name, phones, channels, address, location, business_name, note,
-            client_type, tags, assigned_staff, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            email, client_type, tags, assigned_staff, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         data.name,
@@ -173,6 +175,7 @@ export default async function clientRoutes(app) {
         data.location,
         data.businessName,
         data.note,
+        data.email,
         data.clientType,
         JSON.stringify(data.tags),
         data.assignedStaff,
@@ -200,7 +203,7 @@ export default async function clientRoutes(app) {
     db.prepare(
       `UPDATE clients SET
          name = ?, phones = ?, channels = ?, address = ?, location = ?,
-         business_name = ?, note = ?, client_type = ?, tags = ?,
+         business_name = ?, note = ?, email = ?, client_type = ?, tags = ?,
          assigned_staff = ?, status = ?, updated_at = datetime('now')
        WHERE id = ?`
     ).run(
@@ -211,6 +214,7 @@ export default async function clientRoutes(app) {
       data.location,
       data.businessName,
       data.note,
+      data.email,
       data.clientType,
       JSON.stringify(data.tags),
       data.assignedStaff,
@@ -233,5 +237,58 @@ export default async function clientRoutes(app) {
     db.prepare('DELETE FROM clients WHERE id = ?').run(id);
     app.log.info(`Klienti u fshi: "${existing.name}" (#${id})`);
     return { ok: true, deleted: id };
+  });
+
+  /* ---------- Import CSV/Excel i klientëve (JSON rreshta) ---------- */
+  app.post('/api/clients/import', async (req, reply) => {
+    const rows = Array.isArray(req.body?.rows) ? req.body.rows.slice(0, 1000) : [];
+    if (rows.length === 0) {
+      return reply.code(400).send({ error: 'S\'ka rreshta për import' });
+    }
+
+    const insert = db.prepare(
+      `INSERT INTO clients (name, phones, business_name, address, location, note, email, client_type)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    );
+    const results = { imported: 0, skipped: 0, errors: [] };
+
+    for (let i = 0; i < rows.length; i++) {
+      const raw = rows[i] || {};
+      try {
+        const name = String(raw.name ?? '').trim().slice(0, 120);
+        if (name.length < 2) {
+          results.errors.push(`Rreshti ${i + 1}: emri duhet të ketë paktën 2 karaktere`);
+          continue;
+        }
+        if (db.prepare('SELECT 1 FROM clients WHERE name = ? COLLATE NOCASE').get(name)) {
+          results.skipped++;
+          continue;
+        }
+        const phones = (
+          Array.isArray(raw.phones)
+            ? raw.phones
+            : String(raw.phone ?? '').split(/[;,]/)
+        )
+          .map((p) => String(p).trim())
+          .filter(Boolean)
+          .slice(0, 10);
+        const type = CLIENT_TYPES.includes(raw.type) ? raw.type : 'Individual';
+        insert.run(
+          name,
+          JSON.stringify(phones),
+          String(raw.businessName ?? '').trim().slice(0, 120),
+          String(raw.address ?? '').trim().slice(0, 200),
+          String(raw.location ?? '').trim().slice(0, 120),
+          String(raw.notes ?? '').trim().slice(0, 1000),
+          String(raw.email ?? '').trim().slice(0, 120),
+          type
+        );
+        results.imported++;
+      } catch (e) {
+        results.errors.push(`Rreshti ${i + 1}: ${e.message}`);
+      }
+    }
+    app.log.info(`Import klientësh: ${results.imported} të importuar, ${results.skipped} anashkaluar`);
+    return results;
   });
 }

@@ -2,6 +2,25 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api.js';
 import Icon from '../../components/Icon.jsx';
+import { exportCsv, parseCsv, mapHeaders, csvTemplate, downloadText } from '../../utils/csv.js';
+
+/** Fjalori i kolonave CSV → fushat e klientit (import). */
+const CLIENT_DICT = {
+  name: ['emri', 'name', 'emri i klientit'],
+  phone: ['telefon', 'phone', 'telefon1', 'numër', 'numri'],
+  businessName: ['biznes', 'business', 'emri i biznesit'],
+  address: ['adresa', 'address'],
+  location: ['vendndodhja', 'location', 'qyteti', 'city'],
+  notes: ['shënim', 'shënimet', 'notes'],
+  type: ['lloji', 'type', 'kategoria'],
+};
+const CLIENT_COLS = [
+  { key: 'name', label: 'Emri' },
+  { key: 'phones', label: 'Telefonët' },
+  { key: 'businessName', label: 'Biznesi' },
+  { key: 'location', label: 'Vendndodhja' },
+  { key: 'type', label: 'Lloji' },
+];
 
 const TYPE_BADGES = {
   Individual: 'bg-slate-100 text-slate-600',
@@ -25,6 +44,42 @@ export default function ClientsPage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importResult, setImportResult] = useState(null);
+
+  const onImportFile = async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setImportBusy(true);
+    setImportResult(null);
+    try {
+      const text = await f.text();
+      const { headers, rows } = parseCsv(text);
+      const map = mapHeaders(headers, CLIENT_DICT);
+      const mapped = rows.map((r) => {
+        const out = {};
+        for (const [csvH, field] of Object.entries(map)) out[field] = r[csvH];
+        return out;
+      });
+      if (!mapped.length) {
+        setImportResult({ imported: 0, skipped: 0, errors: ["CSV s'ka rreshta"] });
+        return;
+      }
+      const res = await api('/api/clients/import', {
+        method: 'POST',
+        body: JSON.stringify({ rows: mapped }),
+      });
+      setImportResult(res);
+      setReloadKey((k) => k + 1);
+    } catch (err) {
+      setImportResult({ imported: 0, skipped: 0, errors: [err.message] });
+    } finally {
+      setImportBusy(false);
+      e.target.value = '';
+    }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -50,7 +105,7 @@ export default function ClientsPage() {
       alive = false;
       clearTimeout(timer);
     };
-  }, [search, type, status]);
+  }, [search, type, status, reloadKey]);
 
   const hasFilters = search || type || status;
 
@@ -64,12 +119,31 @@ export default function ClientsPage() {
             {loading ? 'Duke ngarkuar…' : `${total} klient${total === 1 ? '' : 'ë'} në sistem`}
           </p>
         </div>
-        <Link
-          to="/clients/new"
-          className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg px-4 py-2.5 text-sm transition justify-center"
-        >
-          <Icon name="plus" className="h-4 w-4" /> Klient i ri
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => {
+              setImportResult(null);
+              setImportOpen(true);
+            }}
+            className="inline-flex items-center gap-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-4 py-2.5 text-sm transition justify-center"
+            title="Importo klientë nga CSV"
+          >
+            ⬆️ Import
+          </button>
+          <button
+            onClick={() => exportCsv('klientet.csv', items, CLIENT_COLS)}
+            className="inline-flex items-center gap-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-4 py-2.5 text-sm transition justify-center"
+            title="Eksporto listën si CSV"
+          >
+            ⬇️ Eksport
+          </button>
+          <Link
+            to="/clients/new"
+            className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg px-4 py-2.5 text-sm transition justify-center"
+          >
+            <Icon name="plus" className="h-4 w-4" /> Klient i ri
+          </Link>
+        </div>
       </div>
 
       {/* Kërkim + filtra */}
@@ -277,6 +351,77 @@ export default function ClientsPage() {
               <Icon name="plus" className="h-4 w-4" /> Klient i ri
             </Link>
           )}
+        </div>
+      )}
+
+      {/* Import CSV i klientëve */}
+      {importOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/40 grid place-items-center p-4"
+          onClick={() => !importBusy && setImportOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div>
+              <div className="font-semibold text-slate-900">⬆️ Import klientë nga CSV</div>
+              <p className="text-xs text-slate-500 mt-1">
+                Kolonat e pranuara: Emri, Telefon, Biznesi, Adresa, Vendndodhja, Shënim, Lloji.
+                Klientët me të njëjtin emër anashkalohen.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 items-center">
+              <label className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg px-4 py-2.5 text-sm cursor-pointer transition">
+                {importBusy ? 'Duke importuar…' : 'Zgjidh skedarin CSV'}
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  className="hidden"
+                  disabled={importBusy}
+                  onChange={onImportFile}
+                />
+              </label>
+              <button
+                onClick={() =>
+                  downloadText(
+                    'model-kliente.csv',
+                    csvTemplate(['Emri', 'Telefon', 'Biznesi', 'Adresa', 'Vendndodhja', 'Shënim', 'Lloji'])
+                  )
+                }
+                className="px-4 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50"
+              >
+                ⬇️ Shkarko modelin
+              </button>
+            </div>
+            {importResult && (
+              <div
+                className={`text-sm rounded-lg px-4 py-3 border ${
+                  importResult.errors?.length && !importResult.imported
+                    ? 'bg-rose-50 border-rose-100 text-rose-700'
+                    : 'bg-emerald-50 border-emerald-100 text-emerald-700'
+                }`}
+              >
+                <div className="font-medium">
+                  {importResult.imported} të importuar · {importResult.skipped} anashkaluar
+                  {importResult.errors?.length ? ` · ${importResult.errors.length} gabime` : ''}
+                </div>
+                {importResult.errors?.slice(0, 5).map((e, i) => (
+                  <div key={i} className="text-xs mt-1">
+                    • {e}
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="flex justify-end">
+              <button
+                onClick={() => setImportOpen(false)}
+                className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50"
+              >
+                Mbyll
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

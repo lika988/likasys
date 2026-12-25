@@ -154,6 +154,7 @@ export default function ClientProfilePage() {
           <h3 className="font-semibold text-slate-900 mb-2">Të dhënat</h3>
           <dl>
             <InfoRow label="Telefonat" value={client.phones.join(', ')} mono />
+            {client.email && <InfoRow label="Email" value={client.email} mono />}
             <InfoRow
               label="Kanale kontakti"
               value={client.channels.map((c) => CHANNEL_LABELS[c] || c).join(', ')}
@@ -313,6 +314,7 @@ function PrintSheet({ client, onClose }) {
         {/* Të dhënat */}
         <div className="mt-6 grid grid-cols-2 gap-x-8 gap-y-1.5 text-sm">
           <PrintField label="Telefonat" value={client.phones.join(', ')} />
+          {client.email && <PrintField label="Email" value={client.email} />}
           <PrintField
             label="Kanale"
             value={

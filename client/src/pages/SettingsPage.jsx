@@ -280,6 +280,7 @@ export default function SettingsPage() {
                     'business.email',
                     'business.website',
                     'business.currency',
+                    'business.logoDataUrl',
                   ],
                   'profile'
                 )
@@ -382,6 +383,58 @@ export default function SettingsPage() {
               <option value="CHF" />
               <option value="GBP" />
             </datalist>
+          </label>
+
+          {/* Logoja — brandingu i printimeve (faturat/ofertat) */}
+          <label className="block sm:col-span-2">
+            <span className="text-sm font-medium text-slate-700">Logoja e biznesit</span>
+            <div className="mt-1.5 flex flex-wrap items-center gap-3">
+              {form['business.logoDataUrl'] ? (
+                <img
+                  src={form['business.logoDataUrl']}
+                  alt="Logo"
+                  className="h-14 w-14 object-contain rounded-xl border border-slate-200 bg-white p-1"
+                />
+              ) : (
+                <div className="h-14 w-14 rounded-xl border border-dashed border-slate-300 grid place-items-center text-slate-400 text-[10px] text-center leading-tight">
+                  Logo
+                  <br />
+                  bosh
+                </div>
+              )}
+              <input
+                type="file"
+                accept="image/*"
+                disabled={!isAdmin}
+                className="text-sm file:mr-3 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-slate-100 file:text-slate-700 file:text-sm file:font-medium hover:file:bg-slate-200"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  if (f.size > 300 * 1024) {
+                    window.alert('Logoja duhet të jetë më e vogël se300 KB');
+                    e.target.value = '';
+                    return;
+                  }
+                  const r = new FileReader();
+                  r.onload = () =>
+                    setForm((prev) => ({ ...prev, 'business.logoDataUrl': r.result }));
+                  r.readAsDataURL(f);
+                }}
+              />
+              {form['business.logoDataUrl'] && (
+                <button
+                  type="button"
+                  disabled={!isAdmin}
+                  onClick={() => setForm((f) => ({ ...f, 'business.logoDataUrl': '' }))}
+                  className="text-xs text-red-600 hover:underline"
+                >
+                  Hiq logon
+                </button>
+              )}
+            </div>
+            <span className="text-xs text-slate-400">
+              Shfaqet në printimet e faturave dhe ofertave · maks300 KB
+            </span>
           </label>
         </div>
       </Section>

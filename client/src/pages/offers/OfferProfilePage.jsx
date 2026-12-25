@@ -13,7 +13,21 @@ export default function OfferProfilePage() {
   const [showDelete, setShowDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showPrint, setShowPrint] = useState(false);
-  const [convertNotice, setConvertNotice] = useState(false);
+  const [convertNotice, setConvertNotice] = useState('');
+  const [converting, setConverting] = useState(false);
+
+  // Oferta → Faturë me një klik (serveri numëron faturën sipas Cilësimeve)
+  const convertToInvoice = async () => {
+    setConverting(true);
+    setConvertNotice('');
+    try {
+      const res = await api(`/api/offers/${offer.id}/to-invoice`, { method: 'POST' });
+      navigate(`/invoices/${res.invoice.id}`);
+    } catch (e) {
+      setConvertNotice(e.message || 'Konvertimi dështoi');
+      setConverting(false);
+    }
+  };
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef(null);
 
@@ -227,12 +241,23 @@ export default function OfferProfilePage() {
           >
             <Icon name="file" className="h-4 w-4" /> Print
           </button>
-          <button
-            onClick={() => setConvertNotice((v) => !v)}
-            className="inline-flex items-center gap-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-3.5 py-2 text-sm transition"
-          >
-            <Icon name="arrowLeft" className="h-4 w-4 rotate-180" /> Kthej në Faturë
-          </button>
+          {offer.convertedInvoiceId ? (
+            <Link
+              to={`/invoices/${offer.convertedInvoiceId}`}
+              className="inline-flex items-center gap-1.5 border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-medium rounded-lg px-3.5 py-2 text-sm transition"
+            >
+              <Icon name="file" className="h-4 w-4" /> Shiko faturën
+            </Link>
+          ) : (
+            <button
+              onClick={convertToInvoice}
+              disabled={converting}
+              className="inline-flex items-center gap-1.5 border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 font-medium rounded-lg px-3.5 py-2 text-sm transition"
+            >
+              <Icon name="arrowLeft" className="h-4 w-4 rotate-180" />
+              {converting ? 'Duke kthyer…' : 'Kthej në Faturë'}
+            </button>
+          )}
           <button
             onClick={() => setShowDelete(true)}
             className="inline-flex items-center gap-1.5 border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-medium rounded-lg px-3.5 py-2 text-sm transition sm:ml-auto"
@@ -242,12 +267,9 @@ export default function OfferProfilePage() {
         </div>
 
         {convertNotice && (
-          <div className="mt-3 text-sm text-sky-800 bg-sky-50 border border-sky-100 rounded-lg px-4 py-3 flex gap-2">
+          <div className="mt-3 text-sm text-rose-800 bg-rose-50 border border-rose-100 rounded-lg px-4 py-3 flex gap-2">
             <Icon name="alert" className="h-4 w-4 shrink-0 mt-0.5" />
-            <div>
-              <strong>Moduli 04 (Faturat · POS) është në ndërtim.</strong> Kur të gati, ky veprim
-              do të kthejë ofertën në faturë me një klik — pa humbur asnjë të dhënë.
-            </div>
+            <div>{convertNotice}</div>
           </div>
         )}
       </div>
@@ -434,6 +456,12 @@ export default function OfferProfilePage() {
 
 /** Fletë A4 e ofertës — të dhënat e plotë të klientit dhe produkteve. */
 function PrintSheet({ offer, onClose }) {
+  const [biz, setBiz] = useState({});
+  useEffect(() => {
+    api('/api/settings')
+      .then((d) => setBiz(d.settings || {}))
+      .catch(() => {});
+  }, []);
   const printedAt = new Date().toLocaleString('sq-AL');
   const st = OFFER_STATUS[offer.status] || OFFER_STATUS.Draft;
   const discountAmount =
@@ -464,9 +492,15 @@ function PrintSheet({ offer, onClose }) {
         {/* Krye */}
         <div className="flex items-start justify-between border-b-2 border-slate-900 pb-4">
           <div className="flex items-center gap-3">
-            <img src="/logo.png" alt="" className="w-10 h-10 rounded-lg" />
+            <img
+              src={biz['business.logoDataUrl'] || '/logo.png'}
+              alt=""
+              className="w-10 h-10 rounded-lg object-contain bg-white"
+            />
             <div>
-              <div className="font-bold text-lg leading-tight">LIKAsys</div>
+              <div className="font-bold text-lg leading-tight">
+                {biz['business.name'] || 'LIKAsys'}
+              </div>
               <div className="text-xs text-slate-500">Ofertë / Offer</div>
             </div>
           </div>

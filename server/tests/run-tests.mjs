@@ -1,0 +1,386 @@
+/**
+ * Testet e serverit LIKAsys (M03) — pa varësi nga rrjeti ose shërbime të jashtme.
+ * Ekzekuto: node server/tests/run-tests.mjs  (dihet edhe nga CI-ja)
+ *
+ * Përdor app.inject() të Fastify: nuk dëgjon port, nuk hap procese.
+ * Të dhënat: një data-dir e përkohshme e pastër për çdo ekzekutim.
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+// ENV PARA SE E IMPORTOJ app.js (ESM-i i importeve është "hoisted"):
+// pa këtë, config.js do të lexonte data-dir e parazgjedhur me përdorues ekzistues.
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'likasys-tests-'));
+process.env.LIKASYS_DATA_DIR = dataDir;
+process.env.LIKASYS_JWT_SECRET = 'test-secret-not-production';
+
+const { buildApp } = await import('../src/app.js');
+
+let passed = 0;
+let failed = 0;
+const failures = [];
+
+function ok(cond, label) {
+  if (cond) {
+    passed++;
+    console.log(`  ✓ ${label}`);
+  } else {
+    failed++;
+    failures.push(label);
+    console.log(`  ✗ ${label}`);
+  }
+}
+
+function section(name) {
+  console.log(`\n${name}`);
+}
+
+const app = await buildApp({ logger: false });
+const H = (token) => ({ authorization: `Bearer ${token}` });
+const JSONH = (token) => ({
+  'content-type': 'application/json',
+  ...(token ? H(token) : {}),
+});
+
+let token = '';
+let adminId = 0;
+
+/* ----------1. Thelbësore: health + setup + hyrje ---------- */
+section('1. Thelbësore');
+{
+  const res = await app.inject({ method: 'GET', url: '/api/system/health' });
+  ok(res.statusCode === 200, 'health200');
+  ok(res.json().ok === true, 'health ok=true');
+
+  const noAuth = await app.inject({ method: 'GET', url: '/api/clients' });
+  ok(noAuth.statusCode === 401, 'pa token →401');
+
+  const setup = await app.inject({
+    method: 'POST',
+    url: '/api/auth/setup',
+    payload: { username: 'admin', password: 'admin123', fullName: 'Administrator', businessName: 'Test SH.P.K.' },
+  });
+  ok(setup.statusCode === 201 || setup.statusCode === 200, 'setup krijon admin');
+
+  const bad = await app.inject({
+    method: 'POST',
+    url: '/api/auth/login',
+    payload: { username: 'admin', password: 'gabim' },
+  });
+  ok(bad.statusCode === 401, 'fjalëkalim i gabuar →401');
+
+  const login = await app.inject({
+    method: 'POST',
+    url: '/api/auth/login',
+    payload: { username: 'admin', password: 'admin123' },
+  });
+  ok(login.statusCode === 200 && login.json().token, 'login me sukses → token');
+  token = login.json().token;
+  adminId = login.json().user.id;
+}
+
+/* ----------2. Klientët + importi ---------- */
+section('2. Klientët');
+let clientId = 0;
+{
+  const create = await app.inject({
+    method: 'POST',
+    url: '/api/clients',
+    headers: JSONH(token),
+    payload: { name: 'Test Klienti', phones: ['044123456'], clientType: 'Individual' },
+  });
+  ok(create.statusCode === 201, 'krijo klientin');
+  clientId = create.json().client?.id;
+
+  const list = await app.inject({ method: 'GET', url: '/api/clients', headers: H(token) });
+  ok(list.statusCode === 200 && list.json().total >= 1, 'lista e klientëve');
+
+  const imp = await app.inject({
+    method: 'POST',
+    url: '/api/clients/import',
+    headers: JSONH(token),
+    payload: {
+      rows: [
+        { name: 'Import A', phone: '044000001' },
+        { name: 'Import B', phone: '044000002', type: 'Business' },
+        { name: 'Import A', phone: '044000001' }, // duplikat → anashkalohet
+        { name: 'x' }, // i pavlefshëm → gabim
+      ],
+    },
+  });
+  ok(imp.statusCode === 200, 'import klientësh200');
+  ok(imp.json().imported === 2 && imp.json().skipped === 1, 'import:2 të importuar,1 duplikat');
+  ok(imp.json().errors.length === 1, 'import:1 gabim validimi');
+}
+
+/* ----------3. Produktet + stocktake + importi ---------- */
+section('3. Produktet');
+let productId = 0;
+{
+  const cat = await app.inject({
+    method: 'POST',
+    url: '/api/categories',
+    headers: JSONH(token),
+    payload: { name: 'Telefona' },
+  });
+  ok(cat.statusCode === 201, 'krijo kategorinë');
+  const catId = cat.json().category?.id ?? cat.json().id;
+
+  const create = await app.inject({
+    method: 'POST',
+    url: '/api/products',
+    headers: JSONH(token),
+    payload: {
+      name: 'Telefon Testi',
+      categoryId: catId,
+      stockQuantity: 10,
+      purchasePrice: 100,
+      sellingPrice: 150,
+    },
+  });
+  ok(create.statusCode === 201, 'krijo produktin');
+  productId = create.json().product?.id;
+
+  const st = await app.inject({
+    method: 'POST',
+    url: '/api/products/stocktake',
+    headers: JSONH(token),
+    payload: { counts: [{ productId, counted: 7 }, { productId: 999999, counted: 5 }] },
+  });
+  ok(st.statusCode === 200 && st.json().updated === 1, 'stocktake:1 i vlefshëm,1 i panjohur');
+  const after = await app.inject({ method: 'GET', url: `/api/products/${productId}`, headers: H(token) });
+  ok(after.json().product?.stockQuantity === 7, 'stoku u vendos në7');
+
+  const imp = await app.inject({
+    method: 'POST',
+    url: '/api/products/import',
+    headers: JSONH(token),
+    payload: {
+      rows: [
+        { name: 'Import P1', category: 'Telefona', stockQuantity: 3, purchasePrice: 50, sellingPrice: 80 },
+        { name: 'Import P2', category: 'Tv', stockQuantity: 2, purchasePrice: 200, sellingPrice: 300 },
+        { name: '', stockQuantity: 1, purchasePrice: 1, sellingPrice: 2 }, // emër bosh
+      ],
+    },
+  });
+  ok(imp.statusCode === 200 && imp.json().imported === 2, 'import produktesh:2 të vlefshme');
+  ok(imp.json().errors.length === 1, 'import produktesh:1 gabim');
+}
+
+/* ----------4. Oferta → Faturë ---------- */
+section('4. Oferta → Faturë');
+let offerId = 0;
+let invoiceId = 0;
+{
+  const offer = await app.inject({
+    method: 'POST',
+    url: '/api/offers',
+    headers: JSONH(token),
+    payload: {
+      clientId,
+      offerDate: '2026-01-15',
+      validUntil: '2026-02-15',
+      status: 'Draft',
+      items: [{ productId, quantity: 2, unitPrice: 150 }],
+    },
+  });
+  ok(offer.statusCode === 201, 'krijo ofertën');
+  offerId = offer.json().offer?.id;
+
+  const conv = await app.inject({
+    method: 'POST',
+    url: `/api/offers/${offerId}/to-invoice`,
+    headers: JSONH(token),
+  });
+  ok(conv.statusCode === 201, 'oferta → faturë201');
+  ok(conv.json().invoice?.number?.startsWith('INV-'), 'numri i faturës INV-');
+  invoiceId = conv.json().invoice?.id;
+  ok(!!invoiceId, 'fatura u krijua');
+
+  const again = await app.inject({
+    method: 'POST',
+    url: `/api/offers/${offerId}/to-invoice`,
+    headers: JSONH(token),
+  });
+  ok(again.statusCode === 400, 'konvertim i dytë →400');
+}
+
+/* ----------5. Fatura: pagim + stok + kredinotë + QR ---------- */
+section('5. Fatura + Kredinotë + QR');
+{
+  // Faturë e re e paguar → stok mbetet i paprekur deri te pagimi (ky rast: pagim menjëherë)
+  const before = await app.inject({ method: 'GET', url: `/api/products/${productId}`, headers: H(token) });
+  const stockBefore = before.json().product.stockQuantity;
+
+  const inv = await app.inject({
+    method: 'POST',
+    url: '/api/invoices',
+    headers: JSONH(token),
+    payload: {
+      clientId,
+      status: 'paid',
+      paymentMethod: 'cash',
+      items: [{ product_id: productId, name: 'Telefon Testi', price: 150, qty: 2 }],
+    },
+  });
+  ok(inv.statusCode === 201, 'krijo faturë të paguar');
+  const paidId = inv.json().invoice.id;
+  ok(inv.json().invoice.status === 'paid', 'statusi paid');
+
+  const afterPay = await app.inject({ method: 'GET', url: `/api/products/${productId}`, headers: H(token) });
+  ok(
+    afterPay.json().product.stockQuantity === stockBefore - 2,
+    'pagimi zbriti2 nga stoku'
+  );
+
+  // Kredinota mbi faturën e paguar
+  const credit = await app.inject({
+    method: 'POST',
+    url: `/api/invoices/${paidId}/credit`,
+    headers: JSONH(token),
+    payload: { items: [{ index: 0, qty: 1 }] },
+  });
+  ok(credit.statusCode === 201, 'kredinota201');
+  ok(credit.json().invoice.kind === 'credit', 'kind=credit');
+  ok(credit.json().invoice.parentId === paidId, 'lidhur me faturën amë');
+
+  const afterCredit = await app.inject({ method: 'GET', url: `/api/products/${productId}`, headers: H(token) });
+  ok(
+    afterCredit.json().product.stockQuantity === stockBefore - 1,
+    'kthimi riktheu1 në stok'
+  );
+
+  const twice = await app.inject({
+    method: 'POST',
+    url: `/api/invoices/${paidId}/credit`,
+    headers: JSONH(token),
+  });
+  ok(twice.statusCode === 400, 'kredinotë e dytë →400');
+
+  // QR + portali publik
+  const qr = await app.inject({
+    method: 'POST',
+    url: `/api/invoices/${paidId}/qr-token`,
+    headers: JSONH(token),
+  });
+  ok(qr.statusCode === 200 && /^[a-f0-9]{48}$/.test(qr.json().token), 'qr-token gjenerohet');
+
+  const pub = await app.inject({ method: 'GET', url: `/api/public/invoice/${qr.json().token}` });
+  ok(pub.statusCode === 200, 'portali publik pa hyrje200');
+  ok(pub.json().invoice?.number?.startsWith('INV-'), 'portali kthehet numrin');
+  ok(!JSON.stringify(pub.json()).includes('password'), 'pa të dhëna sekrete');
+
+  const nope = await app.inject({ method: 'GET', url: '/api/public/invoice/deadbeef' });
+  ok(nope.statusCode === 400 || nope.statusCode === 404, 'token i gabuar →4xx');
+}
+
+/* ----------6. Shpenzimet (grafiku6 muaj) ---------- */
+section('6. Shpenzimet');
+{
+  const e1 = await app.inject({
+    method: 'POST',
+    url: '/api/expenses',
+    headers: JSONH(token),
+    payload: { type: 'rent', amount: 300, paidBy: 'company', paymentMethod: 'cash' },
+  });
+  ok(e1.statusCode === 201, 'shpenzim manual201');
+
+  const sum = await app.inject({ method: 'GET', url: '/api/expenses/summary', headers: H(token) });
+  ok(sum.statusCode === 200, 'summary200');
+  ok(Array.isArray(sum.json().last6Months) && sum.json().last6Months.length === 6, 'last6Months:6 rreshta');
+}
+
+/* ----------7. Backup + audit + dataVersion ---------- */
+section('7. Backup + Audit');
+{
+  const bk = await app.inject({ method: 'GET', url: '/api/system/backup', headers: H(token) });
+  ok(bk.statusCode === 200, 'backup200');
+  ok(
+    bk.rawPayload.slice(0, 15).toString() === 'SQLite format 3',
+    'backup = SQLite i vlefshëm'
+  );
+
+  const audit = await app.inject({ method: 'GET', url: '/api/audit?limit=20', headers: H(token) });
+  ok(audit.statusCode === 200, 'audit200');
+  ok(audit.json().entries.length > 0, 'audit ka rreshta (regjistrime mutacionesh)');
+
+  const health = await app.inject({ method: 'GET', url: '/api/system/health' });
+  ok(Number(health.json().dataVersion) >= 1, 'health me dataVersion');
+}
+
+/* ----------8. Cilësimet + numërimi i faturave ---------- */
+section('8. Cilësimet + Numërimi');
+{
+  const set = await app.inject({
+    method: 'PUT',
+    url: '/api/settings',
+    headers: JSONH(token),
+    payload: { settings: { 'defaults.invoiceFormat': 'FAT-mm-yy-####' } },
+  });
+  ok(set.statusCode === 200, 'ruaj formatin e numërimit');
+
+  const inv = await app.inject({
+    method: 'POST',
+    url: '/api/invoices',
+    headers: JSONH(token),
+    payload: {
+      clientId,
+      status: 'issued',
+      items: [{ product_id: null, name: 'Sherbim', price: 50, qty: 1 }],
+    },
+  });
+  ok(inv.statusCode === 201, 'faturë e re');
+  const num = inv.json().invoice.number;
+  const yy = String(new Date().getFullYear()).slice(-2);
+  const mm = String(new Date().getMonth() + 1).padStart(2, '0');
+  ok(
+    num.startsWith('FAT-') && num.includes(`-${mm}-${yy}-`) && /-\d{4}$/.test(num),
+    `numri sipas formës FAT-mm-yy-####: ${num}`
+  );
+}
+
+/* ----------9. Mbrojtja nga provimet e hyrjes (rate-limit) ---------- */
+section('9. Rate-limit i hyrjes');
+{
+  // Përdorues që NUK ekziston: çelësi është (IP + përdorues) → nuk bllokon admin-in.
+  let last = 0;
+  for (let i = 0; i < 5; i++) {
+    const r = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      payload: { username: 'ghost', password: 'gabim' },
+    });
+    last = r.statusCode;
+  }
+  ok(last === 401, '5 dështime → ende401');
+
+  const locked = await app.inject({
+    method: 'POST',
+    url: '/api/auth/login',
+    payload: { username: 'ghost', password: 'gabim' },
+  });
+  ok(locked.statusCode === 429, '6-ta provim →429');
+
+  const adminStill = await app.inject({
+    method: 'POST',
+    url: '/api/auth/login',
+    payload: { username: 'admin', password: 'admin123' },
+  });
+  ok(adminStill.statusCode === 200, 'admin-i nuk u bllokua nga provimet e ghost-it');
+}
+
+/* ---------- Përfundim ---------- */
+console.log(`\n${'='.repeat(46)}`);
+console.log(`Rezultati: ${passed} kaluan, ${failed} dështuan`);
+if (failed > 0) {
+  console.log('Dështimet:');
+  for (const f of failures) console.log(`  - ${f}`);
+}
+try {
+  fs.rmSync(dataDir, { recursive: true, force: true });
+} catch {
+  /* pastro nëse mundet */
+}
+await app.close();
+process.exit(failed > 0 ? 1 : 0);
