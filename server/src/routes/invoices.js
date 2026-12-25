@@ -105,11 +105,17 @@ function computeTotals(items, discountRaw, taxRateRaw) {
     if (!Number.isFinite(qty) || qty < 1 || !Number.isInteger(qty)) {
       throw new Error('Sasia duhet të jetë numër i plotë ≥1');
     }
+    const productId = it.product_id ? Number(it.product_id) : null;
+    // Snapshot i kostos (çmimi i blerjes në momentin e shitjes) — për raportin e fitimit
+    const cost = productId
+      ? Number(db.prepare('SELECT purchase_price FROM products WHERE id = ?').get(productId)?.purchase_price) || 0
+      : 0;
     return {
-      product_id: it.product_id ? Number(it.product_id) : null,
+      product_id: productId,
       name: String(it.name || '').slice(0, 200),
       price,
       qty,
+      cost,
     };
   });
   const subtotal = clean.reduce((s, it) => s + it.price * it.qty, 0);
@@ -414,7 +420,7 @@ export default async function invoiceRoutes(app) {
         const src = original[Number(w.index)];
         if (!src) return null;
         const qty = Math.min(Math.max(Number(w.qty) || 0, 1), src.qty);
-        return { product_id: src.product_id, name: src.name, price: src.price, qty };
+        return { product_id: src.product_id, name: src.name, price: src.price, qty, cost: src.cost ?? 0 };
       })
       .filter(Boolean);
     if (lines.length === 0) {
