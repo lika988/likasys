@@ -9,10 +9,10 @@ import Icon from '../../components/Icon.jsx';
  */
 
 const METHODS = [
-  ['cash', '💵 Cash'],
-  ['card', '💳 Kartë'],
-  ['mobile', '📱 Mobil'],
-  ['split', '🔀 E ndarë'],
+  ['cash', ' Cash'],
+  ['card', ' Kartë'],
+  ['mobile', ' Mobil'],
+  ['split', ' E ndarë'],
 ];
 
 export default function InvoiceWorkspacePage() {
@@ -191,7 +191,7 @@ export default function InvoiceWorkspacePage() {
           onClick={reset}
           className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition"
         >
-          🧹 Faturë e re
+           Faturë e re
         </button>
       </div>
 
@@ -465,13 +465,13 @@ export default function InvoiceWorkspacePage() {
               disabled={saving || cart.length === 0}
               className="w-full px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold text-sm transition"
             >
-              ✅ Shlyej &amp; Printo
+               Shlyej &amp; Printo
             </button>
             <div className="grid grid-cols-2 gap-2">
               <button
                 onClick={() => save('issued')}
                 disabled={saving || cart.length === 0}
-                className="px-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-medium transition"
+                className="btn btn-primary"
               >
                 Ruaj faturën
               </button>

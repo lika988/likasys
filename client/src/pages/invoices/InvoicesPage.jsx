@@ -93,14 +93,14 @@ export default function InvoicesPage() {
                 { key: 'createdAt', label: 'Data' },
               ])
             }
-            className="inline-flex items-center gap-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-4 py-2.5 rounded-xl text-sm transition"
+            className="btn btn-secondary gap-2"
             title="Eksporto si CSV"
           >
-            ⬇️ Eksport
+            ⬇ Eksport
           </button>
           <Link
             to="/invoices/new"
-            className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2.5 rounded-xl text-sm transition"
+            className="btn btn-primary gap-2"
           >
             <Icon name="plus" className="h-4 w-4" /> Faturë e re
           </Link>

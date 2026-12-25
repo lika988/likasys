@@ -49,7 +49,7 @@ function Section({ title, description, children, footer, isAdmin, lockedNote }) 
           )}
         </div>
         {lockedNote && !isAdmin && (
-          <span className="text-xs text-slate-400 shrink-0">🔒 Vetëm admin</span>
+          <span className="text-xs text-slate-400 shrink-0"> Vetëm admin</span>
         )}
       </div>
       <div className="mt-4">{children}</div>
@@ -619,7 +619,7 @@ export default function SettingsPage() {
 
           {/* Shto përdorues */}
           <div className="mt-4 rounded-xl border border-dashed border-slate-300 p-4">
-            <div className="text-sm font-medium text-slate-700 mb-3">➕ Përdorues i ri</div>
+            <div className="text-sm font-medium text-slate-700 mb-3"> Përdorues i ri</div>
             <div className="grid sm:grid-cols-4 gap-3">
               <input
                 className={inputCls}
@@ -667,7 +667,7 @@ export default function SettingsPage() {
         footer={
           <>
             <button className={btnGhost} disabled={busy} onClick={exportSettings}>
-              ⬇️ Shkarko cilësimet (JSON)
+              ⬇ Shkarko cilësimet (JSON)
             </button>
             <SavedFlash on={flash.export} />
           </>
@@ -701,7 +701,7 @@ export default function SettingsPage() {
         footer={
           <>
             <button className={btnGhost} disabled={updBusy} onClick={checkUpdate}>
-              {updBusy ? 'Duke kontrolluar…' : '🔄 Kontrollo përditësim sërish'}
+              {updBusy ? 'Duke kontrolluar…' : ' Kontrollo përditësim sërish'}
             </button>
             <SavedFlash on={flash.system} />
           </>
@@ -710,7 +710,7 @@ export default function SettingsPage() {
         <dl className="divide-y divide-slate-100 text-sm">
           {[
             ['Versioni', health ? `v${health.version}` : '…'],
-            ['Serveri', health?.ok ? 'Online ✅' : '…'],
+            ['Serveri', health?.ok ? 'Online ' : '…'],
             ['Hosti', net?.hostname || '…'],
             ['Porti', net?.port ?? '…'],
             ['IP lokale', net?.lan?.url || '—'],
@@ -739,8 +739,8 @@ export default function SettingsPage() {
                 {upd.error
                   ? upd.error
                   : upd.updateAvailable
-                  ? `⬇️ Ka version të ri: v${upd.latest} (ti ke v${upd.current})`
-                  : `Je në versionin më të ri (v${upd.current}). ✅`}
+                  ? `⬇ Ka version të ri: v${upd.latest} (ti ke v${upd.current})`
+                  : `Je në versionin më të ri (v${upd.current}). `}
               </span>
               {upd.releaseUrl && !upd.error && (
                 <a
@@ -762,7 +762,7 @@ export default function SettingsPage() {
                 >
                   {instPhase === 'installing'
                     ? '⏳ Duke u instaluar… programi do të hapet vetë'
-                    : '⬇️ Instalo me një klik'}
+                    : '⬇ Instalo me një klik'}
                 </button>
                 {instPhase === 'error' && (
                   <span className="text-rose-600 text-xs">{instError}</span>

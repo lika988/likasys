@@ -52,7 +52,7 @@ export default function OffersPage() {
         </div>
         <Link
           to="/offers/new"
-          className="inline-flex items-center gap-2 bg-sky-600 hover:bg-sky-700 text-white font-medium rounded-lg px-4 py-2.5 text-sm transition justify-center"
+          className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg px-4 py-2.5 text-sm transition justify-center"
         >
           <Icon name="plus" className="h-4 w-4" /> Ofertë e re
         </Link>
@@ -72,7 +72,7 @@ export default function OffersPage() {
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+          className="btn btn-secondary focus:outline-none focus:ring-2 focus:ring-sky-500"
         >
           <option value="">Të gjitha statuset</option>
           {Object.entries(OFFER_STATUS).map(([id, s]) => (
@@ -186,7 +186,7 @@ export default function OffersPage() {
 
       {/* Bosh */}
       {!loading && !error && items.length === 0 && (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white py-14 text-center">
+        <div className="btn btn-secondary border-dashed text-center">
           <span className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 grid place-items-center mx-auto">
             <Icon name="tag" className="h-6 w-6" />
           </span>
@@ -201,7 +201,7 @@ export default function OffersPage() {
           {!hasFilters && (
             <Link
               to="/offers/new"
-              className="mt-4 inline-flex items-center gap-2 bg-sky-600 hover:bg-sky-700 text-white font-medium rounded-lg px-4 py-2.5 text-sm transition"
+              className="mt-4 inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg px-4 py-2.5 text-sm transition"
             >
               <Icon name="plus" className="h-4 w-4" /> Ofertë e re
             </Link>

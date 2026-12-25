@@ -101,15 +101,15 @@ export default function StaffProfilePage() {
           <h2 className="text-2xl font-bold text-slate-900">{s.fullName}</h2>
           <p className="text-slate-500 mt-0.5 text-sm">{ROLE_LABELS[s.role]} · {s.phone}</p>
         </div>
-        <button onClick={() => window.print()} className="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium transition">
-          🖨 Printo kartën
+        <button onClick={() => window.print()} className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition">
+           Printo kartën
         </button>
       </div>
 
       {/* Karta (print) */}
       <div className="print-sheet bg-white rounded-2xl border border-slate-200 p-6">
         <div className="flex items-center gap-4 border-b border-slate-200 pb-4">
-          <div className="w-14 h-14 rounded-full bg-indigo-600 text-white grid place-items-center text-xl font-bold">
+          <div className="btn btn-primary w-14 rounded-full grid place-items-center text-xl font-bold">
             {s.fullName.slice(0, 1)}
           </div>
           <div>
@@ -146,7 +146,7 @@ export default function StaffProfilePage() {
           <select className={inputCls} value={np.status} onChange={(e) => setNp({ ...np, status: e.target.value })}>
             {Object.entries(PAY_STATUS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
-          <button onClick={addPayment} className="px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition">
+          <button onClick={addPayment} className="btn btn-primary">
             Shto
           </button>
           <input className={inputCls + ' sm:col-span-2'} placeholder="Lidhur me punën (nr.)" value={np.jobRef} onChange={(e) => setNp({ ...np, jobRef: e.target.value })} />

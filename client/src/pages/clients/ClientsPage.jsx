@@ -125,21 +125,21 @@ export default function ClientsPage() {
               setImportResult(null);
               setImportOpen(true);
             }}
-            className="inline-flex items-center gap-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-4 py-2.5 text-sm transition justify-center"
+            className="btn btn-secondary gap-2"
             title="Importo klientë nga CSV"
           >
-            ⬆️ Import
+            ⬆ Import
           </button>
           <button
             onClick={() => exportCsv('klientet.csv', items, CLIENT_COLS)}
-            className="inline-flex items-center gap-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-4 py-2.5 text-sm transition justify-center"
+            className="btn btn-secondary gap-2"
             title="Eksporto listën si CSV"
           >
-            ⬇️ Eksport
+            ⬇ Eksport
           </button>
           <Link
             to="/clients/new"
-            className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg px-4 py-2.5 text-sm transition justify-center"
+            className="btn btn-primary gap-2"
           >
             <Icon name="plus" className="h-4 w-4" /> Klient i ri
           </Link>
@@ -163,7 +163,7 @@ export default function ClientsPage() {
         <select
           value={type}
           onChange={(e) => setType(e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className="btn btn-secondary focus:outline-none focus:ring-2 focus:ring-indigo-500"
         >
           <option value="">Të gjitha llojet</option>
           {Object.entries(TYPE_LABELS).map(([id, label]) => (
@@ -175,7 +175,7 @@ export default function ClientsPage() {
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className="btn btn-secondary focus:outline-none focus:ring-2 focus:ring-indigo-500"
         >
           <option value="">Të gjitha statuset</option>
           <option value="active">Aktivë</option>
@@ -331,7 +331,7 @@ export default function ClientsPage() {
 
       {/* Bosh */}
       {!loading && !error && items.length === 0 && (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white py-14 text-center">
+        <div className="btn btn-secondary border-dashed text-center">
           <span className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 grid place-items-center mx-auto">
             <Icon name="users" className="h-6 w-6" />
           </span>
@@ -346,7 +346,7 @@ export default function ClientsPage() {
           {!hasFilters && (
             <Link
               to="/clients/new"
-              className="mt-4 inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg px-4 py-2.5 text-sm transition"
+              className="btn btn-primary mt-4 gap-2"
             >
               <Icon name="plus" className="h-4 w-4" /> Klient i ri
             </Link>
@@ -365,14 +365,14 @@ export default function ClientsPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div>
-              <div className="font-semibold text-slate-900">⬆️ Import klientë nga CSV</div>
+              <div className="font-semibold text-slate-900">⬆ Import klientë nga CSV</div>
               <p className="text-xs text-slate-500 mt-1">
                 Kolonat e pranuara: Emri, Telefon, Biznesi, Adresa, Vendndodhja, Shënim, Lloji.
                 Klientët me të njëjtin emër anashkalohen.
               </p>
             </div>
             <div className="flex flex-wrap gap-2 items-center">
-              <label className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg px-4 py-2.5 text-sm cursor-pointer transition">
+              <label className="btn btn-primary gap-2 cursor-pointer">
                 {importBusy ? 'Duke importuar…' : 'Zgjidh skedarin CSV'}
                 <input
                   type="file"
@@ -391,7 +391,7 @@ export default function ClientsPage() {
                 }
                 className="px-4 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50"
               >
-                ⬇️ Shkarko modelin
+                ⬇ Shkarko modelin
               </button>
             </div>
             {importResult && (

@@ -337,7 +337,7 @@ export default function ProductAddForm({ initial = null, categories = [], onSave
           <button
             type="button"
             onClick={() => setShowPreview(true)}
-            className="inline-flex items-center gap-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-4 py-2.5 text-sm transition"
+            className="btn btn-secondary gap-1.5"
           >
             <Icon name="eye" className="h-4 w-4" /> Parapamje
           </button>

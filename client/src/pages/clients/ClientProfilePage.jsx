@@ -101,7 +101,7 @@ export default function ClientProfilePage() {
       <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-start gap-4 justify-between">
           <div className="flex items-start gap-4 min-w-0">
-            <div className="w-14 h-14 rounded-2xl bg-indigo-600 text-white grid place-items-center text-xl font-bold shrink-0">
+            <div className="btn btn-primary w-14 grid place-items-center text-xl font-bold shrink-0">
               {initial}
             </div>
             <div className="min-w-0">
@@ -132,13 +132,13 @@ export default function ClientProfilePage() {
           <div className="flex flex-wrap gap-2 shrink-0">
             <Link
               to={`/clients/${client.id}/edit`}
-              className="inline-flex items-center gap-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-3.5 py-2 text-sm transition"
+              className="btn btn-secondary gap-1.5"
             >
               <Icon name="edit" className="h-4 w-4" /> Ndrysho
             </Link>
             <button
               onClick={() => setShowPrint(true)}
-              className="inline-flex items-center gap-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-3.5 py-2 text-sm transition"
+              className="btn btn-secondary gap-1.5"
             >
               <Icon name="file" className="h-4 w-4" /> Print
             </button>
@@ -159,7 +159,7 @@ export default function ClientProfilePage() {
                   setPortalOpen(false);
                 }
               }}
-              className="inline-flex items-center gap-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-3.5 py-2 text-sm transition"
+              className="btn btn-secondary gap-1.5"
               title="QR i portali publik të klientit — faturat, borxhet, kthimet"
             >
               <Icon name="qr" className="h-4 w-4" /> Portal
@@ -305,7 +305,7 @@ export default function ClientProfilePage() {
             <div className="flex gap-2 justify-center">
               <button
                 onClick={() => navigator.clipboard?.writeText(portalLink)}
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium"
+                className="btn btn-primary"
               >
                 Kopjo lidhjen
               </button>
@@ -335,13 +335,13 @@ function PrintSheet({ client, onClose }) {
       <div className="no-print max-w-[210mm] mx-auto flex gap-2 mb-4">
         <button
           onClick={() => window.print()}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg px-5 py-2.5 text-sm transition"
+          className="btn btn-primary"
         >
           Printoj
         </button>
         <button
           onClick={onClose}
-          className="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-5 py-2.5 text-sm transition"
+          className="btn btn-secondary"
         >
           Mbyll
         </button>

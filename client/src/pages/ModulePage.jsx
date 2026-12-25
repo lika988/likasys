@@ -49,7 +49,7 @@ export default function ModulePage() {
             {m.path && (
               <Link
                 to={m.path}
-                className="mt-3 inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition"
+                className="btn btn-primary mt-3 gap-2"
               >
                 <Icon name="chevron" className="h-4 w-4" /> Hap modulin
               </Link>

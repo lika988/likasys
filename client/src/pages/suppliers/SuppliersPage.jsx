@@ -80,7 +80,7 @@ export default function SuppliersPage() {
         </p>
         <button
           onClick={openAdd}
-          className="inline-flex items-center gap-2 bg-sky-600 hover:bg-sky-700 text-white font-medium rounded-lg px-4 py-2 text-sm transition"
+          className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg px-4 py-2 text-sm transition"
         >
           <Icon name="plus" className="h-4 w-4" /> Furnitor i ri
         </button>
@@ -194,7 +194,7 @@ export default function SuppliersPage() {
                 Anulo
               </button>
               <button onClick={save} disabled={saving || !form.name.trim()}
-                className="rounded-lg bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white px-4 py-2 text-sm font-medium">
+                className="rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-4 py-2 text-sm font-medium">
                 {saving ? 'Duke ruajtur…' : 'Ruaj'}
               </button>
             </div>

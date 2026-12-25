@@ -120,13 +120,13 @@ export default function ProductProfilePage() {
           <div className="flex flex-wrap gap-2 shrink-0">
             <Link
               to={`/inventory/products/${product.id}/edit`}
-              className="inline-flex items-center gap-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-3.5 py-2 text-sm transition"
+              className="btn btn-secondary gap-1.5"
             >
               <Icon name="edit" className="h-4 w-4" /> Ndrysho
             </Link>
             <button
               onClick={() => setShowPrint(true)}
-              className="inline-flex items-center gap-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-3.5 py-2 text-sm transition"
+              className="btn btn-secondary gap-1.5"
             >
               <Icon name="file" className="h-4 w-4" /> Print
             </button>
@@ -294,7 +294,7 @@ function PrintSheet({ product, onClose }) {
         </button>
         <button
           onClick={onClose}
-          className="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-5 py-2.5 text-sm transition"
+          className="btn btn-secondary"
         >
           Mbyll
         </button>

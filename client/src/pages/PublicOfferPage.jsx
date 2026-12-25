@@ -128,7 +128,7 @@ export default function PublicOfferPage() {
 
         <div className="px-6 py-5 border-t border-slate-200">
           {decided === 'Accepted' && (
-            <Banner tone="ok">✅ Oferta u pranua. Faleminderit! Do të të kontaktojmë për hapat e radhës.</Banner>
+            <Banner tone="ok"> Oferta u pranua. Faleminderit! Do të të kontaktojmë për hapat e radhës.</Banner>
           )}
           {decided === 'Rejected' && <Banner tone="muted">Oferta u refuzua. Faleminderit që e shikove.</Banner>}
           {o.expired && !decided && (
