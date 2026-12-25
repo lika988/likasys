@@ -29,7 +29,7 @@ export default function PublicClientPage() {
     return (
       <div className="min-h-screen bg-slate-50 grid place-items-center p-6 text-center">
         <div>
-          <div className="text-4xl mb-2">🔒</div>
+          <div className="text-4xl mb-2"></div>
           <p className="text-sm text-slate-600 font-medium">{error}</p>
           <p className="text-xs text-slate-400 mt-1">
             Lidhja mund të jetë e pavlefshme ose e skaduar.
@@ -60,7 +60,7 @@ export default function PublicClientPage() {
           {business.logoDataUrl ? (
             <img src={business.logoDataUrl} alt="" className="h-10 w-10 rounded-lg object-contain" />
           ) : (
-            <div className="h-10 w-10 rounded-lg bg-indigo-600 text-white grid place-items-center font-bold">
+            <div className="btn btn-primary w-10 grid place-items-center font-bold">
               {(business.name || 'L')[0]}
             </div>
           )}
@@ -90,7 +90,7 @@ export default function PublicClientPage() {
 
         {summary.owed > 0 && (
           <div className="mt-3 rounded-xl bg-rose-50 border border-rose-100 px-4 py-3 text-sm text-rose-700">
-            ⚠️ Keni <b>{fmtM(summary.owed)}</b> të papaguara ({openCount} fatura të hapura).
+             Keni <b>{fmtM(summary.owed)}</b> të papaguara ({openCount} fatura të hapura).
           </div>
         )}
 

@@ -322,7 +322,7 @@ export default function AppLayout() {
         </nav>
 
         <div className="border-t border-slate-100 p-4 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-indigo-600 text-white grid place-items-center text-sm font-bold shrink-0">
+          <div className="btn btn-primary w-9 rounded-full grid place-items-center font-bold shrink-0">
             {initial}
           </div>
           <div className="min-w-0 flex-1">
@@ -385,7 +385,7 @@ export default function AppLayout() {
         {update && !updateDismissed && (
           <div className="bg-amber-50 border-b border-amber-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="text-amber-800">
-              🔄 Përditësim i ri disponueshëm:{' '}
+               Përditësim i ri disponueshëm:{' '}
               <b>v{update.latest}</b>
               {serverVersion && (
                 <span className="text-amber-600"> (ti ke v{serverVersion})</span>
@@ -403,9 +403,9 @@ export default function AppLayout() {
                         (dlProgress.received / dlProgress.total) * 100
                       )}%`
                     : dlProgress?.state === 'installing'
-                      ? '📦 Duke instaluar… programi do të hapet vetë'
+                      ? ' Duke instaluar… programi do të hapet vetë'
                       : '⏳ Duke përgatitur…'
-                  : '⬇️ Instalo me një klik'}
+                  : '⬇ Instalo me një klik'}
               </button>
               {updatePhase === 'error' && (
                 <span className="text-red-600 text-xs">{updateError}</span>
@@ -450,7 +450,7 @@ export default function AppLayout() {
       {/* Njoftim: të dhënat u ndryshuan nga përdorues tjerë (realtime) */}
       {dataNotice && (
         <div className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-3">
-          <span>🔄 Të dhënat u ndryshuan në server</span>
+          <span> Të dhënat u ndryshuan në server</span>
           <button
             onClick={() => window.location.reload()}
             className="bg-indigo-500 hover:bg-indigo-400 px-2.5 py-1 rounded-lg font-medium"
@@ -462,7 +462,7 @@ export default function AppLayout() {
             className="text-slate-400 hover:text-white"
             title="Mbyll"
           >
-            ✕
+            ×
           </button>
         </div>
       )}

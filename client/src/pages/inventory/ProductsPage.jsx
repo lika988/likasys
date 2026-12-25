@@ -173,28 +173,28 @@ export default function ProductsPage() {
             className="inline-flex items-center gap-2 border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 font-medium rounded-lg px-4 py-2.5 text-sm transition justify-center"
             title="Numërim real i stokut"
           >
-            📋 Inventarizim
+             Inventarizim
           </button>
           <button
             onClick={() => {
               setImportResult(null);
               setImportOpen(true);
             }}
-            className="inline-flex items-center gap-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-4 py-2.5 text-sm transition justify-center"
+            className="btn btn-secondary gap-2"
             title="Importo produkte nga CSV"
           >
-            ⬆️ Import
+            ⬆ Import
           </button>
           <button
             onClick={() => exportCsv('produkte.csv', items, PRODUCT_COLS)}
-            className="inline-flex items-center gap-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-4 py-2.5 text-sm transition justify-center"
+            className="btn btn-secondary gap-2"
             title="Eksporto listën e dukshme si CSV"
           >
-            ⬇️ Eksport
+            ⬇ Eksport
           </button>
           <Link
             to="/inventory/categories"
-            className="inline-flex items-center gap-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-4 py-2.5 text-sm transition justify-center"
+            className="btn btn-secondary gap-2"
           >
             <Icon name="grid" className="h-4 w-4" /> Kategoritë
           </Link>
@@ -221,7 +221,7 @@ export default function ProductsPage() {
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="btn btn-secondary focus:outline-none focus:ring-2 focus:ring-emerald-500"
         >
           <option value="">Të gjitha kategoritë</option>
           {categories.map((c) => (
@@ -233,7 +233,7 @@ export default function ProductsPage() {
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="btn btn-secondary focus:outline-none focus:ring-2 focus:ring-emerald-500"
         >
           <option value="">Të gjitha statuset</option>
           <option value="active">Aktive</option>
@@ -242,7 +242,7 @@ export default function ProductsPage() {
         <select
           value={sort}
           onChange={(e) => setSort(e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="btn btn-secondary focus:outline-none focus:ring-2 focus:ring-emerald-500"
         >
           <option value="name">Renditja: Emri</option>
           <option value="stock">Stoki (i ulët → i lartë)</option>
@@ -383,7 +383,7 @@ export default function ProductsPage() {
 
       {/* Bosh */}
       {!loading && !error && items.length === 0 && (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white py-14 text-center">
+        <div className="btn btn-secondary border-dashed text-center">
           <span className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 grid place-items-center mx-auto">
             <Icon name="box" className="h-6 w-6" />
           </span>
@@ -418,7 +418,7 @@ export default function ProductsPage() {
           >
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
               <div>
-                <div className="font-semibold text-slate-900">📋 Inventarizim i stokut</div>
+                <div className="font-semibold text-slate-900"> Inventarizim i stokut</div>
                 <div className="text-xs text-slate-500 mt-0.5">
                   Shkruaj sasinë reale të numëruar për çdo produkt
                 </div>
@@ -427,7 +427,7 @@ export default function ProductsPage() {
                 onClick={() => setStockOpen(false)}
                 className="text-slate-400 hover:text-slate-700 text-xl leading-none"
               >
-                ✕
+                ×
               </button>
             </div>
             <div className="max-h-[55vh] overflow-y-auto divide-y divide-slate-100">
@@ -483,7 +483,7 @@ export default function ProductsPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div>
-              <div className="font-semibold text-slate-900">⬆️ Import produkte nga CSV</div>
+              <div className="font-semibold text-slate-900">⬆ Import produkte nga CSV</div>
               <p className="text-xs text-slate-500 mt-1">
                 Kolonat e pranuara: Emri, Model, IMEI, Kategoria, Stok, Blerje, Shitje, Furnitor,
                 Shënim. Rreshtat me emër ekzistues (sipas IMEI) anashkalohen.
@@ -519,7 +519,7 @@ export default function ProductsPage() {
                 }
                 className="px-4 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50"
               >
-                ⬇️ Shkarko modelin
+                ⬇ Shkarko modelin
               </button>
             </div>
             {importResult && (

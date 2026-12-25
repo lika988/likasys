@@ -135,12 +135,12 @@ export default function ServiceProfilePage() {
             {t.device} {t.model && `· ${t.model}`} · {t.clientName || 'pa klient'}
           </p>
         </div>
-        <button onClick={() => window.print()} className="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium transition">
-          🖨 Printo raportin
+        <button onClick={() => window.print()} className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition">
+           Printo raportin
         </button>
         {t.status !== 'delivered' && t.cost > 0 && (
-          <button onClick={toInvoice} disabled={busy} className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-medium transition">
-            🧾 Kthej në faturë
+          <button onClick={toInvoice} disabled={busy} className="btn btn-primary">
+             Kthej në faturë
           </button>
         )}
         {next && (

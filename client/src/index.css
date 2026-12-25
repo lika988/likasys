@@ -11,7 +11,7 @@ html {
 
 body {
   margin: 0;
-  background-color: #f8fafc;
+  background-color: #f6f7f9;
   color: #1e293b;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -50,3 +50,45 @@ a {
 button, [role="button"] { cursor: pointer; }
 :focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; border-radius: 6px; }
 * { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+
+/* ===== Sistemi i dizajnit =====
+   Komponentë të përbashkët: butona, karta, tabela, tituj.
+   Vendosen në @layer, që utility-t e Tailwind-it të mbeten prioritet. */
+@layer base {
+  table { border-collapse: separate; border-spacing: 0; width: 100%; }
+  th {
+    background: #f8fafc; color: #64748b; font-size: 0.6875rem; font-weight: 600;
+    letter-spacing: 0.06em; text-transform: uppercase; text-align: left;
+    padding: 0.625rem 1rem; border-bottom: 1px solid #e2e8f0; white-space: nowrap;
+  }
+  td {
+    padding: 0.75rem 1rem; border-bottom: 1px solid #f1f5f9; font-size: 0.875rem;
+    color: #334155; vertical-align: middle; font-variant-numeric: tabular-nums;
+  }
+  tbody tr:hover td { background: #fafbfc; }
+  tbody tr:last-child td { border-bottom: none; }
+  h1, h2, h3 { letter-spacing: -0.015em; }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    height: 2.25rem; padding: 0 0.875rem; border-radius: 0.5rem;
+    font-size: 0.875rem; font-weight: 500; white-space: nowrap; line-height: 1;
+    transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s;
+  }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary { background: #4f46e5; color: #fff; box-shadow: 0 1px 2px rgb(15 23 42 / .10); }
+  .btn-primary:hover:not(:disabled) { background: #4338ca; }
+  .btn-secondary { background: #fff; color: #334155; border: 1px solid #e2e8f0; box-shadow: 0 1px 2px rgb(15 23 42 / .04); }
+  .btn-secondary:hover:not(:disabled) { background: #f8fafc; border-color: #cbd5e1; color: #0f172a; }
+  .btn-danger { background: #fff; color: #be123c; border: 1px solid #fecdd3; }
+  .btn-danger:hover:not(:disabled) { background: #fff1f2; }
+
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 0.75rem; box-shadow: 0 1px 2px rgb(15 23 42 / .03); }
+  .card-title { font-size: 0.875rem; font-weight: 600; color: #0f172a; }
+  .page-title { font-size: 1.25rem; font-weight: 600; color: #0f172a; letter-spacing: -0.015em; }
+  .page-sub { font-size: 0.875rem; color: #64748b; }
+  .link-action { font-size: 0.8125rem; font-weight: 500; color: #4f46e5; display: inline-flex; align-items: center; gap: 0.25rem; }
+  .link-action:hover { color: #3730a3; }
+}

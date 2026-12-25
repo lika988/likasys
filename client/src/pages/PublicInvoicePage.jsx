@@ -40,7 +40,7 @@ export default function PublicInvoicePage() {
     return (
       <div className="min-h-screen bg-slate-50 grid place-items-center p-6">
         <div className="text-center space-y-3">
-          <div className="text-4xl">🔗</div>
+          <div className="text-4xl"></div>
           <div className="font-semibold text-slate-800">Lidhja nuk është e vlefshme</div>
           <p className="text-sm text-slate-500">{error || 'Fatura nuk u gjet'}</p>
         </div>

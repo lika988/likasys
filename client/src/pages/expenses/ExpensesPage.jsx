@@ -118,14 +118,14 @@ export default function ExpensesPage() {
                 { key: 'notes', label: 'Shënim' },
               ])
             }
-            className="inline-flex items-center gap-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-4 py-2.5 rounded-xl text-sm transition"
+            className="btn btn-secondary gap-2"
             title="Eksporto si CSV"
           >
-            ⬇️ Eksport
+            ⬇ Eksport
           </button>
           <button
             onClick={() => setShowForm((v) => !v)}
-            className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2.5 rounded-xl text-sm transition"
+            className="btn btn-primary gap-2"
           >
             <Icon name={showForm ? 'x' : 'plus'} className="h-4 w-4" />
             {showForm ? 'Mbyll' : 'Shpenzim i ri'}
@@ -186,7 +186,7 @@ export default function ExpensesPage() {
               Përsëritëse (muajore)
             </label>
             <div className="sm:col-span-2 flex items-end">
-              <button onClick={create} disabled={saving} className="w-full px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-medium transition">
+              <button onClick={create} disabled={saving} className="btn btn-primary w-full">
                 {saving ? 'Duke ruajtur…' : 'Ruaj'}
               </button>
             </div>

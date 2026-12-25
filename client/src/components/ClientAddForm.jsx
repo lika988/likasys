@@ -406,14 +406,14 @@ export default function ClientAddForm({ initial = null, onSave, onCancel, busy =
           <button
             type="submit"
             disabled={busy}
-            className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-medium rounded-lg px-5 py-2.5 text-sm transition"
+            className="btn btn-primary"
           >
             {busy ? 'Duke ruajtur…' : initial ? 'Ruaj ndryshimet' : 'Ruaj klientin'}
           </button>
           <button
             type="button"
             onClick={() => setShowPreview(true)}
-            className="inline-flex items-center gap-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-4 py-2.5 text-sm transition"
+            className="btn btn-secondary gap-1.5"
           >
             <Icon name="eye" className="h-4 w-4" /> Parapamje
           </button>
@@ -466,7 +466,7 @@ export default function ClientAddForm({ initial = null, onSave, onCancel, busy =
               <button
                 onClick={doSave}
                 disabled={busy}
-                className="flex-1 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-medium rounded-lg py-2.5 text-sm transition"
+                className="btn btn-primary flex-1"
               >
                 {busy ? 'Duke ruajtur…' : 'Ruaj klientin'}
               </button>

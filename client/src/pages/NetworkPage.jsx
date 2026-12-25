@@ -54,7 +54,7 @@ function QrCard({ title, desc, url, tone }) {
           </div>
         </div>
       ) : (
-        <div className="text-sm text-slate-500 bg-white rounded-lg border border-dashed border-slate-300 p-4">
+        <div className="btn btn-secondary text-slate-500 border-dashed p-4">
           Jo i disponueshëm — shih hapat më poshtë.
         </div>
       )}

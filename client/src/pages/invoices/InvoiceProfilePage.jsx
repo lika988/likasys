@@ -187,7 +187,7 @@ export default function InvoiceProfilePage() {
             </span>
             {inv.kind === 'credit' && (
               <span className="px-2 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-700">
-                ↩️ Kthim
+                ↩ Kthim
               </span>
             )}
           </div>
@@ -197,20 +197,20 @@ export default function InvoiceProfilePage() {
         </div>
         <button
           onClick={() => window.print()}
-          className="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium transition"
+          className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition"
         >
-          🖨 Printoj / PDF
+           Printoj / PDF
         </button>
         <button
           onClick={openQr}
-          className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition"
+          className="btn btn-secondary"
           title={
             qrMode === 'client'
               ? 'QR i klientit — faturat, borxhet, kthimet (pa hyrje)'
               : 'QR i faturës — hapet pa hyrje'
           }
         >
-          🔗 QR
+           QR
         </button>
         {inv.clientEmail && (
           <a
@@ -221,10 +221,10 @@ export default function InvoiceProfilePage() {
                 2
               )} €.\n\nMe respekt,\n${biz['business.name'] || 'Biznesi'}`
             )}`}
-            className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition"
+            className="btn btn-secondary"
             title={`Dërgo me email te ${inv.clientEmail}`}
           >
-            📨 Email
+             Email
           </a>
         )}
         <button
@@ -240,10 +240,10 @@ export default function InvoiceProfilePage() {
               }))
             )
           }
-          className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition"
+          className="btn btn-secondary"
           title="Eksporto artikujt si CSV"
         >
-          ⬇️ CSV
+          ⬇ CSV
         </button>
         {inv.status === 'paid' && (inv.kind || 'invoice') === 'invoice' && !inv.parentId && (
           <button
@@ -251,10 +251,10 @@ export default function InvoiceProfilePage() {
               setCreditQtys((inv.items || []).map(() => 0));
               setCreditOpen(true);
             }}
-            className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition"
+            className="btn btn-secondary"
             title="Kthej artikujt nga kjo faturë"
           >
-            ↩️ Kredinotë
+            ↩ Kredinotë
           </button>
         )}
         {inv.status === 'issued' && (
@@ -263,14 +263,14 @@ export default function InvoiceProfilePage() {
             disabled={busy}
             className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-medium transition"
           >
-            ✅ Shlyej ({inv.total.toFixed(2)})
+             Shlyej ({inv.total.toFixed(2)})
           </button>
         )}
         {inv.status === 'draft' && (
           <>
             <Link
               to={`/invoices/new`}
-              className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition"
+              className="btn btn-primary"
             >
               Vazhdo në POS
             </Link>
@@ -453,7 +453,7 @@ export default function InvoiceProfilePage() {
             <div className="flex gap-2 justify-center">
               <button
                 onClick={() => navigator.clipboard?.writeText(qrLink)}
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium"
+                className="btn btn-primary"
               >
                 Kopjo lidhjen
               </button>
@@ -479,7 +479,7 @@ export default function InvoiceProfilePage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div>
-              <div className="font-semibold text-slate-900">↩️ Kredinotë — kthim artikujsh</div>
+              <div className="font-semibold text-slate-900">↩ Kredinotë — kthim artikujsh</div>
               <p className="text-xs text-slate-500 mt-1">
                 Zgjidh sasitë për kthim. Stoki rikthehet dhe krijohet një faturë kthimi.
               </p>

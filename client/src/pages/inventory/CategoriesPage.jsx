@@ -190,7 +190,7 @@ export default function CategoriesPage() {
 
       {/* Bosh */}
       {!loading && !error && items.length === 0 && (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white py-14 text-center">
+        <div className="btn btn-secondary border-dashed text-center">
           <span className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 grid place-items-center mx-auto">
             <Icon name="grid" className="h-6 w-6" />
           </span>

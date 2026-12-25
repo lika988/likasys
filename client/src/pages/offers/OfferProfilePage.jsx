@@ -227,14 +227,14 @@ export default function OfferProfilePage() {
         <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-slate-100">
           <Link
             to={`/offers/${offer.id}/edit`}
-            className="inline-flex items-center gap-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-3.5 py-2 text-sm transition"
+            className="btn btn-secondary gap-1.5"
           >
             <Icon name="edit" className="h-4 w-4" /> Ndrysho
           </Link>
           {offer.status === 'Draft' && (
             <button
               onClick={sendOffer}
-              className="inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 text-white font-medium rounded-lg px-3.5 py-2 text-sm transition"
+              className="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg px-3.5 py-2 text-sm transition"
             >
               <Icon name="check" className="h-4 w-4" /> Dërgo
             </button>
@@ -257,7 +257,7 @@ export default function OfferProfilePage() {
           )}
           <button
             onClick={() => setShowPrint(true)}
-            className="inline-flex items-center gap-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-3.5 py-2 text-sm transition"
+            className="btn btn-secondary gap-1.5"
           >
             <Icon name="file" className="h-4 w-4" /> Print
           </button>
@@ -272,7 +272,7 @@ export default function OfferProfilePage() {
             <button
               onClick={convertToInvoice}
               disabled={converting}
-              className="inline-flex items-center gap-1.5 border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 font-medium rounded-lg px-3.5 py-2 text-sm transition"
+              className="btn btn-secondary gap-1.5"
             >
               <Icon name="arrowLeft" className="h-4 w-4 rotate-180" />
               {converting ? 'Duke kthyer…' : 'Kthej në Faturë'}
@@ -452,7 +452,7 @@ export default function OfferProfilePage() {
                 >
                   Kopjo linkun
                 </button>
-                {offer.status === 'Accepted' && <div className="text-sm text-emerald-700">✅ Klienti e pranoi ofertën{offer.respondedName ? ` (${offer.respondedName})` : ''}.</div>}
+                {offer.status === 'Accepted' && <div className="text-sm text-emerald-700"> Klienti e pranoi ofertën{offer.respondedName ? ` (${offer.respondedName})` : ''}.</div>}
                 {offer.status === 'Rejected' && <div className="text-sm text-slate-500">Klienti e refuzoi ofertën.</div>}
               </div>
             </div>
@@ -577,13 +577,13 @@ function PrintSheet({ offer, onClose }) {
       <div className="no-print max-w-[210mm] mx-auto flex gap-2 mb-4">
         <button
           onClick={() => window.print()}
-          className="bg-sky-600 hover:bg-sky-700 text-white font-medium rounded-lg px-5 py-2.5 text-sm transition"
+          className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg px-5 py-2.5 text-sm transition"
         >
           Printoj / Eksporto PDF
         </button>
         <button
           onClick={onClose}
-          className="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium rounded-lg px-5 py-2.5 text-sm transition"
+          className="btn btn-secondary"
         >
           Mbyll
         </button>

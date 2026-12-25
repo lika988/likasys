@@ -148,7 +148,7 @@ export default function ServiceExtras({ t, biz, onChanged }) {
                 onChange={(e) => setMonths(e.target.value)} />
             </label>
             <button onClick={saveWarranty} disabled={busy}
-              className="rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-medium px-4 py-2">
+              className="btn btn-primary">
               Ruaj
             </button>
           </div>
