@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import QRCode from 'qrcode';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, getToken } from '../../api.js';
 import Icon from '../../components/Icon.jsx';
@@ -11,6 +12,9 @@ export default function OfferProfilePage() {
   const [offer, setOffer] = useState(null);
   const [error, setError] = useState('');
   const [showDelete, setShowDelete] = useState(false);
+  const [publicLink, setPublicLink] = useState('');
+  const [publicQr, setPublicQr] = useState('');
+  const [linkMsg, setLinkMsg] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [showPrint, setShowPrint] = useState(false);
   const [convertNotice, setConvertNotice] = useState('');
@@ -408,6 +412,52 @@ export default function OfferProfilePage() {
               <span className="font-medium text-slate-700">Shënimi:</span> {offer.note}
             </div>
           )}
+        </div>
+
+        {/* Linku / QR publik — klienti pranon ose refuzon pa hyrje */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 no-print">
+          <h3 className="font-semibold text-slate-900">Linku publik (QR)</h3>
+          <p className="text-xs text-slate-400">Klienti e hap me telefon, shikon ofertën dhe e pranon ose refuzon vetë.</p>
+          {!publicLink ? (
+            <button
+              onClick={async () => {
+                try {
+                  const d = await api(`/api/offers/${offer.id}/public-token`, { method: 'POST' });
+                  const url = `${window.location.origin}/p/offer/${d.token}`;
+                  setPublicQr(await QRCode.toDataURL(url, { width: 220, margin: 1 }));
+                  setPublicLink(url);
+                } catch (e) {
+                  setLinkMsg(e.message);
+                }
+              }}
+              className="w-full inline-flex items-center justify-center gap-2 border border-dashed border-slate-300 hover:border-sky-400 hover:bg-sky-50/50 text-slate-600 font-medium rounded-lg px-4 py-3 text-sm transition"
+            >
+              Gjenero QR / link
+            </button>
+          ) : (
+            <div className="flex gap-4 items-start">
+              <img src={publicQr} alt="QR i ofertës" className="w-32 h-32 rounded-lg border border-slate-200" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="text-xs break-all text-slate-600 font-mono">{publicLink}</div>
+                <button
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(publicLink);
+                      setLinkMsg('Linku u kopjua.');
+                    } catch {
+                      setLinkMsg('Nuk u kopjua — kopjoje manualisht.');
+                    }
+                  }}
+                  className="text-sm font-medium text-sky-600 hover:text-sky-800"
+                >
+                  Kopjo linkun
+                </button>
+                {offer.status === 'Accepted' && <div className="text-sm text-emerald-700">✅ Klienti e pranoi ofertën{offer.respondedName ? ` (${offer.respondedName})` : ''}.</div>}
+                {offer.status === 'Rejected' && <div className="text-sm text-slate-500">Klienti e refuzoi ofertën.</div>}
+              </div>
+            </div>
+          )}
+          {linkMsg && <div className="text-xs text-slate-500">{linkMsg}</div>}
         </div>
 
         {/* Bashkëngjitjet */}

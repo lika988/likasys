@@ -30,6 +30,7 @@ import ExpensesPage from './pages/expenses/ExpensesPage.jsx';
 import CalendarPage from './pages/calendar/CalendarPage.jsx';
 import PublicInvoicePage from './pages/PublicInvoicePage.jsx';
 import PublicClientPage from './pages/PublicClientPage.jsx';
+import PublicOfferPage from './pages/PublicOfferPage.jsx';
 import SuppliersPage from './pages/suppliers/SuppliersPage.jsx';
 import SupplierProfilePage from './pages/suppliers/SupplierProfilePage.jsx';
 
@@ -59,6 +60,7 @@ export default function App() {
       <Route path="/p/invoice/:token" element={<PublicInvoicePage />} />
       {/* Portali publik i klientit (QR) — faturat, borxhet, kthimet */}
       <Route path="/p/client/:token" element={<PublicClientPage />} />
+      <Route path="/p/offer/:token" element={<PublicOfferPage />} />
       <Route element={user ? <AppLayout /> : <Navigate to="/login" replace />}>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/modules" element={<ModulesPage />} />
