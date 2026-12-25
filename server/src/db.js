@@ -359,6 +359,9 @@ for (const alter of [
   'ALTER TABLE offers ADD COLUMN converted_invoice_id INTEGER',
   'ALTER TABLE clients ADD COLUMN email TEXT NOT NULL DEFAULT \'\'',
   'ALTER TABLE clients ADD COLUMN portal_token TEXT',
+  'ALTER TABLE service_tickets ADD COLUMN warranty_months INTEGER NOT NULL DEFAULT 0',
+  'ALTER TABLE service_tickets ADD COLUMN warranty_until TEXT NOT NULL DEFAULT \'\'',
+  'ALTER TABLE service_tickets ADD COLUMN notified_at TEXT NOT NULL DEFAULT \'\'',
 ]) {
   try {
     db.exec(alter);

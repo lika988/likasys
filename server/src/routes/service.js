@@ -53,6 +53,9 @@ function publicTicket(row) {
     status: row.status,
     cost: row.cost,
     warranty: !!row.warranty,
+    warrantyMonths: row.warranty_months ?? 0,
+    warrantyUntil: row.warranty_until || '',
+    notifiedAt: row.notified_at || '',
     partsUsed: parseJson(row.parts_used, []),
     partsDeducted: !!row.parts_deducted,
     notes: row.notes,
@@ -226,6 +229,14 @@ export default async function serviceRoutes(app) {
       sets.push('warranty = ?');
       args.push(b.warranty ? 1 : 0);
     }
+    if (b.warrantyMonths !== undefined) {
+      const m = Number(b.warrantyMonths);
+      if (!Number.isInteger(m) || m < 0 || m > 60) {
+        return reply.code(400).send({ error: 'Garancia duhet të jetë 0–60 muaj' });
+      }
+      sets.push('warranty_months = ?');
+      args.push(m);
+    }
     if (b.partsUsed !== undefined) {
       sets.push('parts_used = ?');
       args.push(JSON.stringify(Array.isArray(b.partsUsed) ? b.partsUsed : []));
@@ -247,8 +258,19 @@ export default async function serviceRoutes(app) {
       sets.push('status = ?');
       args.push(wantStatus);
       if (wantStatus === 'delivered') {
+        const now = new Date();
         sets.push('delivered_at = ?');
-        args.push(new Date().toISOString());
+        args.push(now.toISOString());
+        const months =
+          b.warrantyMonths !== undefined ? Number(b.warrantyMonths) : Number(row.warranty_months) || 0;
+        if (months > 0) {
+          const until = new Date(now);
+          until.setMonth(until.getMonth() + months);
+          sets.push('warranty_until = ?');
+          args.push(until.toISOString().slice(0, 10));
+        } else {
+          sets.push("warranty_until = ''");
+        }
       }
     }
 
@@ -281,6 +303,51 @@ export default async function serviceRoutes(app) {
 
     const fresh = db.prepare(`${SELECT_TICKET} WHERE t.id = ?`).get(id);
     return { ticket: publicTicket(fresh) };
+  });
+
+  // Njoftimi "gati për dorëzim" u dërgua (shënohet pasi e dërgon përdoruesi)
+  app.post('/api/service/tickets/:id/notified', async (req, reply) => {
+    const id = Number(req.params.id);
+    const row = db.prepare('SELECT id FROM service_tickets WHERE id = ?').get(id);
+    if (!row) return reply.code(404).send({ error: 'Reparimi nuk u gjet' });
+    db.prepare('UPDATE service_tickets SET notified_at = ? WHERE id = ?').run(new Date().toISOString(), id);
+    const fresh = db.prepare(`${SELECT_TICKET} WHERE t.id = ?`).get(id);
+    return { ticket: publicTicket(fresh) };
+  });
+
+  // Historia e pajisjes sipas IMEI/serialit (të gjitha reparimet e saj)
+  app.get('/api/service/history', async (req, reply) => {
+    const serial = String(req.query?.serial ?? '').trim();
+    if (serial.length < 3) {
+      return reply.code(400).send({ error: 'Shkruaj të paktën 3 karaktere të IMEI/serialit' });
+    }
+    const rows = db
+      .prepare(
+        `${SELECT_TICKET} WHERE t.serial_number = ? COLLATE NOCASE ORDER BY t.created_at DESC LIMIT 100`
+      )
+      .all(serial);
+    return { items: rows.map(publicTicket), total: rows.length };
+  });
+
+  // Garancitë që skadojnë së shpejti (pajisje të dorëzuara me garanci)
+  app.get('/api/service/warranty-reminders', async (req) => {
+    const days = Math.min(Math.max(Number(req.query?.days) || 30, 1), 365);
+    const rows = db
+      .prepare(
+        `${SELECT_TICKET}
+         WHERE t.status = 'delivered' AND t.warranty_until != ''
+           AND t.warranty_until >= date('now') AND t.warranty_until <= date('now', ?)
+         ORDER BY t.warranty_until ASC LIMIT 200`
+      )
+      .all(`+${days} days`);
+    const today = Date.parse(new Date().toISOString().slice(0, 10));
+    return {
+      items: rows.map((r) => ({
+        ...publicTicket(r),
+        daysLeft: Math.round((Date.parse(r.warranty_until) - today) / 86400000),
+      })),
+      total: rows.length,
+    };
   });
 
   app.delete('/api/service/tickets/:id', async (req, reply) => {

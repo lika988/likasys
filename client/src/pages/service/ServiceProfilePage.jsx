@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api.js';
 import Icon from '../../components/Icon.jsx';
 import { TICKET_STATUS, TICKET_BADGE } from './ServicePage.jsx';
+import ServiceExtras from './ServiceExtras.jsx';
 
 /** Moduli05 — Profili i reparimit: veprime statusi + print raporti + kthim në faturë. */
 
@@ -155,6 +156,8 @@ export default function ServiceProfilePage() {
       </div>
 
       {/* Raporti (print) */}
+      <ServiceExtras t={t} biz={biz} onChanged={(nt) => setT(nt)} />
+
       <div className="print-sheet bg-white rounded-2xl border border-slate-200 p-6 max-w-3xl mx-auto space-y-4">
         <div className="flex items-start justify-between border-b-2 border-slate-900 pb-3">
           <div>

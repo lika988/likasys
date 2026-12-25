@@ -522,6 +522,38 @@ section('10. Furnitorët + blerjet');
   ok(delOk.statusCode === 200, 'furnitor pa blerje fshihet');
 }
 
+/* ---------- 11. Servisi: IMEI, garancia, njoftimi ---------- */
+section('11. Servisi: IMEI, garancia, njoftimi');
+{
+  const IMEI = '356938035643809';
+  const mk = async (problem) => (await app.inject({
+    method: 'POST', url: '/api/service/tickets', headers: JSONH(token),
+    payload: { device: 'Telefon', model: 'Samsung A54', serialNumber: IMEI, problem },
+  })).json().ticket;
+  const t1 = await mk('Ekran i thyer');
+  ok(t1 && t1.serialNumber === IMEI, 'riparim me IMEI u krijua');
+
+  const badW = await app.inject({ method: 'PATCH', url: `/api/service/tickets/${t1.id}`, headers: JSONH(token), payload: { warrantyMonths: 99 } });
+  ok(badW.statusCode === 400, 'garanci 99 muaj → 400');
+
+  await app.inject({ method: 'PATCH', url: `/api/service/tickets/${t1.id}`, headers: JSONH(token), payload: { status: 'repaired' } });
+  const deliv = await app.inject({ method: 'PATCH', url: `/api/service/tickets/${t1.id}`, headers: JSONH(token), payload: { status: 'delivered', warrantyMonths: 12 } });
+  const d1 = deliv.json().ticket;
+  ok(deliv.statusCode === 200 && d1.warrantyMonths === 12 && /^\d{4}-\d{2}-\d{2}$/.test(d1.warrantyUntil), 'dorëzim me garanci 12 muaj → data llogaritur');
+
+  const t2 = await mk('Bateria');
+  const hist = await app.inject({ method: 'GET', url: `/api/service/history?serial=${IMEI.toLowerCase()}`, headers: H(token) });
+  ok(hist.statusCode === 200 && hist.json().total === 2, 'historia sipas IMEI (case-insensitive) → 2 riparime');
+  const shortQ = await app.inject({ method: 'GET', url: '/api/service/history?serial=12', headers: H(token) });
+  ok(shortQ.statusCode === 400, 'IMEI shumë i shkurtër → 400');
+
+  const notif = await app.inject({ method: 'POST', url: `/api/service/tickets/${t2.id}/notified`, headers: H(token) });
+  ok(notif.statusCode === 200 && notif.json().ticket.notifiedAt !== '', 'njoftimi u shënua');
+
+  const rem = await app.inject({ method: 'GET', url: '/api/service/warranty-reminders?days=30', headers: H(token) });
+  ok(rem.statusCode === 200 && rem.json().total === 0, 'garanci 12 muaj s\'del te kujtesa 30-ditore');
+}
+
 /* ---------- Përfundim ---------- */
 console.log(`\n${'='.repeat(46)}`);
 console.log(`Rezultati: ${passed} kaluan, ${failed} dështuan`);
