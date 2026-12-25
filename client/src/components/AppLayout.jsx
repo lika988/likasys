@@ -1,24 +1,24 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, Suspense, useMemo } from 'react';
 import { useAuth } from '../auth.jsx';
 import { MODULES } from '../modules.js';
 import { api } from '../api.js';
 import Icon from './Icon.jsx';
 
 const NAV = [
-  { to: '/', label: 'Kryefaqja', icon: 'home', end: true },
-  { to: '/clients', label: 'Klientët', icon: 'users', mod: 'clients' },
-  { to: '/inventory', label: 'Inventari', icon: 'box', mod: 'inventory' },
-  { to: '/invoices', label: 'Faturat', icon: 'file', mod: 'invoices' },
-  { to: '/suppliers', label: 'Furnitorët', icon: 'box', mod: 'inventory' },
-  { to: '/reports', label: 'Raporti', icon: 'grid', mod: 'invoices' },
-  { to: '/offers', label: 'Ofertat', icon: 'tag', mod: 'offers' },
-  { to: '/service', label: 'Shërbimi', icon: 'wrench', mod: 'service' },
-  { to: '/staff', label: 'Stafi', icon: 'user', mod: 'staff' },
-  { to: '/expenses', label: 'Shpenzimet', icon: 'wallet', mod: 'expenses' },
-  { to: '/calendar', label: 'Kalendari', icon: 'calendar', mod: 'calendar' },
-  { to: '/network', label: 'Rrjeti', icon: 'wifi', mobile: false },
-  { to: '/settings', label: 'Cilësimet', icon: 'sliders' },
+  { to: '/', label: 'Kryefaqja', icon: 'home', end: true, group: 'Kryesore' },
+  { to: '/clients', label: 'Klientët', icon: 'users', mod: 'clients', group: 'Shitja' },
+  { to: '/offers', label: 'Ofertat', icon: 'tag', mod: 'offers', group: 'Shitja' },
+  { to: '/invoices', label: 'Faturat', icon: 'file', mod: 'invoices', group: 'Shitja' },
+  { to: '/inventory', label: 'Inventari', icon: 'box', mod: 'inventory', group: 'Stoku' },
+  { to: '/suppliers', label: 'Furnitorët', icon: 'box', mod: 'inventory', group: 'Stoku' },
+  { to: '/service', label: 'Shërbimi', icon: 'wrench', mod: 'service', group: 'Shërbimi' },
+  { to: '/reports', label: 'Raporti', icon: 'grid', mod: 'invoices', group: 'Menaxhimi' },
+  { to: '/expenses', label: 'Shpenzimet', icon: 'wallet', mod: 'expenses', group: 'Menaxhimi' },
+  { to: '/staff', label: 'Stafi', icon: 'user', mod: 'staff', group: 'Menaxhimi' },
+  { to: '/calendar', label: 'Kalendari', icon: 'calendar', mod: 'calendar', group: 'Menaxhimi' },
+  { to: '/network', label: 'Rrjeti', icon: 'wifi', mobile: false, group: 'Sistemi' },
+  { to: '/settings', label: 'Cilësimet', icon: 'sliders', group: 'Sistemi' },
 ];
 
 const DEFAULT_MODULES = [
@@ -74,10 +74,10 @@ function titleFor(pathname) {
 }
 
 const desktopLinkClass = ({ isActive }) =>
-  `flex items-center gap-3 px-3 py-2.5 rounded-xl text-[15px] font-medium transition ${
+  `group relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition ${
     isActive
-      ? 'bg-indigo-600 text-white shadow-sm'
-      : 'text-slate-700 hover:bg-slate-100'
+      ? 'bg-indigo-50 text-indigo-700'
+      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
   }`;
 
 const mobileLinkClass = ({ isActive }) =>
@@ -272,6 +272,16 @@ export default function AppLayout() {
   const visibleNav = NAV.filter(
     (item) => !item.mod || !enabledMods || enabledMods.has(item.mod)
   );
+  // Grupet për shiritin anësor (renditja e NAV-it ruhet)
+  const navGroups = useMemo(() => {
+    const groups = [];
+    for (const item of visibleNav) {
+      const last = groups[groups.length - 1];
+      if (last && last.label === item.group) last.items.push(item);
+      else groups.push({ label: item.group, items: [item] });
+    }
+    return groups;
+  }, [visibleNav]);
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -287,18 +297,27 @@ export default function AppLayout() {
           </div>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-          {visibleNav.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className={desktopLinkClass}>
-              <Icon name={item.icon} className="h-5 w-5" />
-              <span>{item.label}</span>
-              {item.to === '/settings' && update && !updateDismissed && (
-                <span
-                  className="ml-auto w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-amber-100"
-                  title="Ka përditësim të ri — shiko te Cilësimet"
-                />
-              )}
-            </NavLink>
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-4">
+          {navGroups.map((g) => (
+            <div key={g.label}>
+              <div className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                {g.label}
+              </div>
+              <div className="space-y-0.5">
+                {g.items.map((item) => (
+                  <NavLink key={item.to} to={item.to} end={item.end} className={desktopLinkClass}>
+                    <Icon name={item.icon} className="h-[18px] w-[18px] shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                    {item.to === '/settings' && update && !updateDismissed && (
+                      <span
+                        className="ml-auto w-2 h-2 rounded-full bg-amber-500"
+                        title="Ka përditësim të ri — shiko te Cilësimet"
+                      />
+                    )}
+                  </NavLink>
+                ))}
+              </div>
+            </div>
           ))}
         </nav>
 
@@ -331,6 +350,15 @@ export default function AppLayout() {
           </div>
           <h1 className="hidden lg:block text-lg font-semibold text-slate-900">{title}</h1>
           <div className="flex items-center gap-3 shrink-0">
+            <button
+              onClick={() => setSearchOpen(true)}
+              className="hidden md:inline-flex items-center gap-2 h-8 w-64 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white px-3 text-sm text-slate-400 transition"
+              title="Kërko (Ctrl+K)"
+            >
+              <Icon name="search" className="h-4 w-4" />
+              <span className="flex-1 text-left">Kërko…</span>
+              <kbd className="text-[11px] font-mono text-slate-400 border border-slate-200 rounded px-1 bg-white">Ctrl K</kbd>
+            </button>
             <span
               className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full ${
                 online ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
@@ -395,7 +423,9 @@ export default function AppLayout() {
         )}
 
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-6 pb-24 lg:pb-8">
-          <Outlet />
+          <Suspense fallback={<div className="py-24 text-center text-sm text-slate-400">Duke ngarkuar…</div>}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
 
