@@ -554,6 +554,48 @@ section('11. Servisi: IMEI, garancia, njoftimi');
   ok(rem.statusCode === 200 && rem.json().total === 0, 'garanci 12 muaj s\'del te kujtesa 30-ditore');
 }
 
+/* ---------- 12. Oferta publike (QR) ---------- */
+section('12. Oferta publike (QR)');
+{
+  const mkOffer = async (extra = {}) => (await app.inject({
+    method: 'POST', url: '/api/offers', headers: JSONH(token),
+    payload: { clientId, items: [{ kind: 'labor', name: 'Montim kamere', quantity: 2, unitPrice: 25 }], ...extra },
+  })).json().offer;
+  const o1 = await mkOffer();
+  const tk = (await app.inject({ method: 'POST', url: `/api/offers/${o1.id}/public-token`, headers: H(token) })).json().token;
+  ok(/^[a-f0-9]{48}$/.test(tk), 'token publik u gjenerua');
+  const tk2 = (await app.inject({ method: 'POST', url: `/api/offers/${o1.id}/public-token`, headers: H(token) })).json().token;
+  ok(tk === tk2, 'token i njëjtë në përsëritje');
+
+  const pub = await app.inject({ method: 'GET', url: `/api/public/offer/${tk}` });
+  const po = pub.json();
+  ok(pub.statusCode === 200 && po.offer.total === 50, 'oferta publike shfaqet (total 50)');
+  ok(!JSON.stringify(po).includes('purchasePrice'), 'çmimi i blerjes NUK del publikisht');
+  ok(po.offer.items[0].total === 50 && po.offer.responded === false, 'artikulli + statusi i saktë');
+
+  const noName = await app.inject({ method: 'POST', url: `/api/public/offer/${tk}/respond`, payload: { decision: 'accept', name: '' } });
+  ok(noName.statusCode === 400, 'pranim pa emër → 400');
+  const bad = await app.inject({ method: 'POST', url: `/api/public/offer/${tk}/respond`, payload: { decision: 'maybe' } });
+  ok(bad.statusCode === 400, 'zgjedhje e pavlefshme → 400');
+
+  const acc = await app.inject({ method: 'POST', url: `/api/public/offer/${tk}/respond`, payload: { decision: 'accept', name: 'Arben Krasniqi' } });
+  ok(acc.statusCode === 200 && acc.json().status === 'Accepted', 'klienti pranoi ofertën');
+  const again = await app.inject({ method: 'POST', url: `/api/public/offer/${tk}/respond`, payload: { decision: 'reject' } });
+  ok(again.statusCode === 409, 'përgjigje e dytë → 409 (vetëm një herë)');
+  const after = (await app.inject({ method: 'GET', url: `/api/offers/${o1.id}`, headers: H(token) })).json();
+  ok((after.offer || after).status === 'Accepted' && ((after.offer || after).respondedName === 'Arben Krasniqi'), 'statusi + emri u ruajtën te oferta');
+
+  const o2 = await mkOffer({ validUntil: '2020-01-01' });
+  const tk3 = (await app.inject({ method: 'POST', url: `/api/offers/${o2.id}/public-token`, headers: H(token) })).json().token;
+  const exp = await app.inject({ method: 'POST', url: `/api/public/offer/${tk3}/respond`, payload: { decision: 'accept', name: 'Test Klient' } });
+  ok(exp.statusCode === 410, 'ofertë e skaduar → 410');
+
+  const fake = await app.inject({ method: 'GET', url: '/api/public/offer/' + 'a'.repeat(48) });
+  ok(fake.statusCode === 404, 'token i panjohur → 404');
+  const junk = await app.inject({ method: 'GET', url: '/api/public/offer/zz' });
+  ok(junk.statusCode === 400, 'token i pavlefshëm → 400');
+}
+
 /* ---------- Përfundim ---------- */
 console.log(`\n${'='.repeat(46)}`);
 console.log(`Rezultati: ${passed} kaluan, ${failed} dështuan`);

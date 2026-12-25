@@ -459,6 +459,99 @@ export default async function systemRoutes(app) {
     };
   });
 
+  /* ---------- Oferta publike (QR — klienti pranon ose refuzon pa hyrje) ---------- */
+  // Tokeni gjenerohet nga oferta (POST /api/offers/:id/public-token).
+  // Çmimet e blerjes NUK dalin kurrë këtu.
+  const offerByToken = (token) =>
+    db
+      .prepare(
+        `SELECT o.*, c.name AS client_name
+         FROM offers o LEFT JOIN clients c ON c.id = o.client_id
+         WHERE o.public_token = ?`
+      )
+      .get(token);
+
+  app.get('/api/public/offer/:token', async (req, reply) => {
+    const token = String(req.params.token || '').slice(0, 64);
+    if (!/^[a-f0-9]{32,64}$/i.test(token)) {
+      return reply.code(400).send({ error: 'Token i pasaktë' });
+    }
+    const row = offerByToken(token);
+    if (!row) return reply.code(404).send({ error: 'Oferta nuk u gjet' });
+    let items = [];
+    try {
+      items = JSON.parse(row.items || '[]');
+    } catch {
+      items = [];
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    return {
+      offer: {
+        number: row.offer_number,
+        offerDate: row.offer_date,
+        validUntil: row.valid_until,
+        expired: Boolean(row.valid_until) && row.valid_until < today,
+        status: row.status,
+        responded: row.status === 'Accepted' || row.status === 'Rejected',
+        respondedAt: row.responded_at || '',
+        clientName: row.client_name || '',
+        items: items.map((it) => ({
+          name: it.name,
+          description: it.description || '',
+          qty: it.quantity,
+          price: it.unitPrice,
+          total: Math.round(Number(it.quantity) * Number(it.unitPrice) * 100) / 100,
+        })),
+        subtotal: row.subtotal,
+        discountType: row.discount_type,
+        discountValue: row.discount_value,
+        taxPercent: row.tax_percent,
+        total: row.total,
+        note: row.note || '',
+      },
+      business: {
+        name: getSetting('business.name', ''),
+        phone: getSetting('business.phone', ''),
+        address: getSetting('business.address', ''),
+        logoDataUrl: getSetting('business.logoDataUrl', ''),
+      },
+    };
+  });
+
+  // Klienti pranon ose refuzon ofertën (vetëm një herë, nëse nuk ka skaduar)
+  app.post('/api/public/offer/:token/respond', async (req, reply) => {
+    const token = String(req.params.token || '').slice(0, 64);
+    if (!/^[a-f0-9]{32,64}$/i.test(token)) {
+      return reply.code(400).send({ error: 'Token i pasaktë' });
+    }
+    const row = offerByToken(token);
+    if (!row) return reply.code(404).send({ error: 'Oferta nuk u gjet' });
+
+    const decision = req.body?.decision;
+    if (decision !== 'accept' && decision !== 'reject') {
+      return reply.code(400).send({ error: 'Zgjedhja nuk është e vlefshme' });
+    }
+    if (row.status === 'Accepted' || row.status === 'Rejected') {
+      return reply.code(409).send({ error: 'Kjo ofertë është përgjigjur tashmë' });
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    if (row.valid_until && row.valid_until < today) {
+      return reply.code(410).send({ error: 'Oferta ka skaduar — kontakto dyqanin për një ofertë të re' });
+    }
+    const name = String(req.body?.name ?? '').trim().slice(0, 120);
+    if (decision === 'accept' && name.length < 2) {
+      return reply.code(400).send({ error: 'Shkruaj emrin tënd për ta pranuar ofertën' });
+    }
+
+    const status = decision === 'accept' ? 'Accepted' : 'Rejected';
+    db.prepare(
+      `UPDATE offers SET status = ?, responded_at = ?, responded_name = ?, updated_at = datetime('now')
+       WHERE id = ?`
+    ).run(status, new Date().toISOString(), name, row.id);
+    app.log.info(`Oferta ${row.offer_number} u ${decision === 'accept' ? 'pranua' : 'refuzua'} nga klienti (publik)`);
+    return { ok: true, status };
+  });
+
   /* ---------- Portali publik i klientit (QR — pa hyrje) ---------- */
   // Tokeni gjenerohet nga profili (POST /api/clients/:id/portal-token).
   // Klienti sheh faturat, borxhet dhe kthimet e veta.

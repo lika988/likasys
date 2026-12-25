@@ -64,6 +64,9 @@ function publicOffer(row) {
     taxPercent: row.tax_percent,
     total: row.total,
     convertedInvoiceId: row.converted_invoice_id ?? null,
+    respondedAt: row.responded_at || '',
+    respondedName: row.responded_name || '',
+    publicToken: row.public_token || null,
     items: parseJson(row.items, []),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -358,6 +361,19 @@ export default async function offerRoutes(app) {
     ).run(status, id);
     const row = db.prepare(`${SELECT} WHERE o.id = ?`).get(id);
     return { offer: publicOffer(row) };
+  });
+
+  // Linku/QR publik i ofertës (klienti pranon ose refuzon pa hyrje)
+  app.post('/api/offers/:id/public-token', async (req, reply) => {
+    const id = Number(req.params.id);
+    const row = db.prepare('SELECT id, public_token FROM offers WHERE id = ?').get(id);
+    if (!row) return reply.code(404).send({ error: 'Oferta nuk u gjet' });
+    let token = row.public_token;
+    if (!token) {
+      token = crypto.randomBytes(24).toString('hex');
+      db.prepare('UPDATE offers SET public_token = ? WHERE id = ?').run(token, id);
+    }
+    return { token };
   });
 
   app.delete('/api/offers/:id', async (req, reply) => {
